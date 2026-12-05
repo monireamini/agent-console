@@ -1,0 +1,30 @@
+@import "tailwindcss";
+
+/*
+  Design tokens. Every color, radius and font used by the UI is defined here once.
+  Tailwind v4 turns each --color-*, --radius-* and --font-* variable into utility
+  classes, e.g. --color-canvas gives bg-canvas, text-canvas and border-canvas.
+  To polish the design later, change values in this block only.
+*/
+@theme {
+  --color-canvas: #191919;
+  --color-bubble: #252525;
+  --color-chip: #2a2a2a;
+  --color-composer: #303030;
+  --color-line: #414141;
+  --color-line-focus: #6a6a6a;
+  --color-ink: #efefef;
+  --color-muted: #9c9c9c;
+
+  --radius-chip: 10px;
+  --radius-bubble: 16px;
+  --radius-composer: 24px;
+
+  --font-sans: "Instrument Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+}
+
+/* The UI is dark only: tell the browser, so scrollbars and form controls match. */
+:root {
+  color-scheme: dark;
+}

@@ -11,7 +11,7 @@ This is a learning and showcase project, not a production system.
 
 ## Stack
 
-Next.js (App Router), React and strict TypeScript. More tools are added phase by phase.
+Next.js (App Router), React, strict TypeScript and Tailwind CSS v4. More tools are added phase by phase.
 
 ## Run it
 
@@ -29,6 +29,8 @@ Health check: `curl http://localhost:3000/api/health`
 ```
 src/app/layout.tsx           root layout (html and body)
 src/app/page.tsx             the "/" page
+src/app/globals.css          Tailwind import and design tokens (colors, radius, fonts)
+postcss.config.mjs           enables Tailwind
 src/app/api/health/route.ts  GET /api/health
 ```
 
