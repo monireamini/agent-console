@@ -23,6 +23,8 @@ yarn typecheck
 yarn lint         # ESLint (Next.js core-web-vitals + TypeScript rules)
 yarn format       # Prettier, with Tailwind class sorting
 yarn format:check # what CI runs: fails if a file is not formatted
+yarn test         # Jest + React Testing Library
+yarn test:watch   # re-run tests on every change
 ```
 
 Health check: `curl http://localhost:3000/api/health`
@@ -36,6 +38,10 @@ src/app/globals.css          Tailwind import and design tokens (colors, radius, 
 postcss.config.mjs           enables Tailwind
 eslint.config.mjs            ESLint flat config
 .prettierrc.json             Prettier options and the Tailwind plugin
+jest.config.mjs              Jest config built on next/jest
+jest.setup.ts                loads the jest-dom matchers
+src/__tests__/               tests that are not tied to one file
+*.test.ts(x)                 tests live next to the code they cover
 src/app/api/health/route.ts  GET /api/health
 ```
 
