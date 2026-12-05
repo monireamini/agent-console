@@ -49,3 +49,16 @@ src/app/api/health/route.ts  GET /api/health
 
 `[Phase N] type(scope): subject`, for example `[Phase 0] chore: scaffold Next.js`.
 Each finished phase gets a git tag, for example `phase-0-foundation`.
+
+## Pages and rendering modes
+
+Every page shows how it was rendered and when. Compare the time with the mode.
+
+| Route         | Mode                           | What to notice                                   |
+| ------------- | ------------------------------ | ------------------------------------------------ |
+| `/`           | static + client island         | time is the build time; the composer is hydrated |
+| `/about`      | static (SSG)                   | time is the build time                           |
+| `/knowledge`  | ISR, `revalidate = 60`         | time changes at most once a minute               |
+| `/chats/[id]` | SSR, `force-dynamic`, Suspense | time is "now"; the trace streams in 1.5 s later  |
+
+Use `yarn build && yarn start` to see this. In `yarn dev` every page renders on every request.
