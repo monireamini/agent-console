@@ -20,6 +20,9 @@ yarn install
 yarn dev          # http://localhost:3000
 yarn build        # production build, prints which routes are static or dynamic
 yarn typecheck
+yarn lint         # ESLint (Next.js core-web-vitals + TypeScript rules)
+yarn format       # Prettier, with Tailwind class sorting
+yarn format:check # what CI runs: fails if a file is not formatted
 ```
 
 Health check: `curl http://localhost:3000/api/health`
@@ -31,6 +34,8 @@ src/app/layout.tsx           root layout (html and body)
 src/app/page.tsx             the "/" page
 src/app/globals.css          Tailwind import and design tokens (colors, radius, fonts)
 postcss.config.mjs           enables Tailwind
+eslint.config.mjs            ESLint flat config
+.prettierrc.json             Prettier options and the Tailwind plugin
 src/app/api/health/route.ts  GET /api/health
 ```
 
