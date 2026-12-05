@@ -1,0 +1,38 @@
+# Agent Console
+
+A small web UI for an LLM agent, built to practice and show the front-end side of AI products:
+
+- token-by-token streaming with real cancellation
+- tool calls and a step-by-step trace of what the agent did
+- error and retry states
+- a small RAG tool that shows its sources
+
+This is a learning and showcase project, not a production system.
+
+## Stack
+
+Next.js (App Router), React and strict TypeScript. More tools are added phase by phase.
+
+## Run it
+
+```bash
+yarn install
+yarn dev          # http://localhost:3000
+yarn build        # production build, prints which routes are static or dynamic
+yarn typecheck
+```
+
+Health check: `curl http://localhost:3000/api/health`
+
+## Project layout
+
+```
+src/app/layout.tsx           root layout (html and body)
+src/app/page.tsx             the "/" page
+src/app/api/health/route.ts  GET /api/health
+```
+
+## Commit convention
+
+`[Phase N] type(scope): subject`, for example `[Phase 0] chore: scaffold Next.js`.
+Each finished phase gets a git tag, for example `phase-0-foundation`.
