@@ -13,10 +13,11 @@ This is a learning and showcase project, not a production system.
 
 ## Status
 
-Phase 0 (foundation) is done: project setup, design tokens, linting, tests, CI and four example
-pages. The agent itself comes next:
+Phase 0 (foundation) and Phase 1 (streaming) are done. The server streams a mock agent's answer as
+NDJSON, the browser reads it and can stop it, and a temporary `/playground` page shows the whole
+loop. The real chat UI comes next.
 
-1. Streaming `POST /api/chat` with a mock agent
+1. Streaming `POST /api/chat` with a mock agent (done)
 2. Chat UI, Zustand state and a stop button
 3. Tool cards, trace and a reviewer agent
 4. Error and retry states, request ids, idempotency keys
@@ -61,6 +62,20 @@ yarn test           # Jest and React Testing Library
 yarn test:watch     # re-run tests on every change
 ```
 
+## Streaming API
+
+`POST /api/chat` takes `{ "prompt": "..." }` and streams one JSON event per line (NDJSON):
+
+```bash
+curl -N -X POST http://localhost:3000/api/chat \
+  -H "Content-Type: application/json" \
+  -d '{"prompt":"hello"}'
+```
+
+Events: `start`, `token`, `done` and `error`. Every run ends with exactly one `done` or `error`.
+Closing the connection stops the agent. Bad requests get a normal `400` JSON response. The
+reasons for this design are in [ADR 0007](docs/adr/0007-streaming-protocol.md).
+
 ## Pages and rendering modes
 
 Every page shows how it was rendered and when. Compare the time with the mode.
@@ -71,6 +86,7 @@ Every page shows how it was rendered and when. Compare the time with the mode.
 | `/about`      | static (SSG)                   | time is the build time                           |
 | `/knowledge`  | ISR, `revalidate = 60`         | time changes at most once a minute               |
 | `/chats/[id]` | SSR, `force-dynamic`, Suspense | time is "now"; the trace streams in 1.5 s later  |
+| `/playground` | static + client island         | temporary page: send a prompt, watch it stream   |
 
 Use `yarn build && yarn start` to see this. In `yarn dev` every page renders on every request.
 
@@ -80,10 +96,12 @@ Use `yarn build && yarn start` to see this. In `yarn dev` every page renders on 
 .github/workflows/ci.yml   CI: format, lint, types, tests, build
 .github/dependabot.yml     weekly updates for packages and actions
 docs/adr/                  architecture decision records
-src/app/                   routes: /, /about, /knowledge, /chats/[id], /api/health
+src/app/                   routes: /, /about, /knowledge, /chats/[id], /playground
+src/app/api/               route handlers: /api/health, /api/chat (streaming)
 src/app/globals.css        Tailwind import and design tokens
-src/components/            render badge, composer (client island), nav links
+src/components/            render badge, composer, nav links, stream playground
 src/lib/                   render-time helper
+src/lib/agent/             events, mock agent, NDJSON writer and reader, chat client
 eslint.config.mjs          ESLint flat config
 .prettierrc.json           Prettier options and the Tailwind plugin
 jest.config.mjs            Jest config built on next/jest
@@ -100,7 +118,7 @@ The reasons behind the main choices are in [docs/adr](docs/adr/README.md).
 
 Commit messages: `[Phase N] type(scope): subject`, for example
 `[Phase 0] chore: scaffold Next.js`. Each finished phase gets a git tag, for example
-`phase-0-foundation`.
+`phase-0-foundation` and `phase-1-streaming`.
 
 ## License
 
