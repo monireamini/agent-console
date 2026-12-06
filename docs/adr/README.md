@@ -1,0 +1,15 @@
+# Architecture decision records
+
+An ADR is a short note about one decision: what we chose, why, and what it costs.
+Later, we can read the reasoning instead of guessing it.
+
+Each file has four parts: Status, Context, Decision, Consequences.
+A decision is not rewritten. If it changes, a new ADR replaces it and the old one is marked
+"Superseded".
+
+- [0001 Next.js App Router, Server Components by default](0001-nextjs-app-router.md)
+- [0002 Strict TypeScript](0002-strict-typescript.md)
+- [0003 Tailwind CSS v4 with design tokens](0003-tailwind-design-tokens.md)
+- [0004 Testing strategy](0004-testing-strategy.md)
+- [0005 Linting, formatting and CI](0005-lint-format-ci.md)
+- [0006 Rendering mode per route](0006-rendering-modes.md)
