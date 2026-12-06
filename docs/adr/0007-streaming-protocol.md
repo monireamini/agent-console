@@ -1,0 +1,47 @@
+# 0007. Streaming protocol: NDJSON over fetch
+
+- Status: Accepted
+- Date: 2026-12-07
+
+## Context
+
+The agent answers token by token, and the user must be able to stop it. The browser needs a way to
+receive many small messages from one request. The options were Server-Sent Events (SSE), WebSocket
+and newline-delimited JSON (NDJSON) over a normal `fetch` response.
+
+## Decision
+
+- `POST /api/chat` returns a stream. Each line is one JSON event (NDJSON), with the content type
+  `application/x-ndjson`.
+- Events are a discriminated union: `start`, `token`, `done` and `error`. Every run ends with exactly
+  one terminal event (`done` or `error`). A stream that ends without one means the connection was
+  lost.
+- Input is validated before streaming starts, so bad requests get a normal `400` JSON response.
+  A failure after streaming has started is sent as an `error` event, because the status code has
+  already been sent.
+- Cancel is cooperative. The browser calls `AbortController.abort()`, the server sees
+  `request.signal`, and the agent stops. The stream's `cancel()` also closes the agent.
+- The server stream is pull-based (`ReadableStream` with `pull`), so a slow reader slows the agent.
+- Responses use `Cache-Control: no-store, no-transform` and `X-Accel-Buffering: no`, so caches,
+  compression and nginx do not hold the stream back.
+- The browser reads with `fetch`, a `ReadableStream` reader, `TextDecoder` and a line buffer, and
+  checks every event at runtime.
+
+## Why not the others
+
+- SSE: the browser `EventSource` can only send `GET` without a body or custom headers. We need to
+  send a prompt, so we would use `fetch` anyway, and then SSE only adds `data:` framing.
+  Its automatic reconnect would also be wrong here, because it could start the agent again.
+- WebSocket: we only need one direction after the request. WebSocket is harder to run behind
+  proxies and serverless platforms, loses normal HTTP status codes and caching rules, and needs
+  connection state on both sides.
+
+## Consequences
+
+- Easy to debug: `curl -N` shows the events as readable lines.
+- No automatic reconnect or resume, and no event ids. Phase 4 adds retry with request ids and
+  idempotency keys.
+- Some proxies can still buffer a response in spite of the headers. This needs checking again in
+  Phase 9, behind a real ingress.
+- The event format is a contract between server and client. Changing it needs a new event type or a
+  protocol version.
