@@ -62,3 +62,12 @@ Every page shows how it was rendered and when. Compare the time with the mode.
 | `/chats/[id]` | SSR, `force-dynamic`, Suspense | time is "now"; the trace streams in 1.5 s later  |
 
 Use `yarn build && yarn start` to see this. In `yarn dev` every page renders on every request.
+
+## CI
+
+`.github/workflows/ci.yml` runs on every push to `main` and on every pull request: format check,
+lint, type check, tests and a production build. Run the same checks locally with:
+
+```bash
+yarn format:check && yarn lint && yarn typecheck && yarn test && yarn build
+```
