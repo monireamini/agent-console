@@ -1,9 +1,34 @@
 import { create } from "zustand";
 import { streamChat as defaultStreamChat } from "@/lib/agent/chat-client";
-import { isTerminalEvent, type AgentEvent } from "@/lib/agent/events";
+import {
+  isTerminalEvent,
+  type AgentEvent,
+  type AgentName,
+  type ToolArgs,
+} from "@/lib/agent/events";
 import { assertNever } from "@/lib/assert-never";
 
 export type AssistantStatus = "streaming" | "done" | "stopped" | "error";
+
+export type ToolCallStatus = "running" | "success" | "failed" | "stopped";
+
+export type ToolCall = {
+  callId: string;
+  name: string;
+  args: ToolArgs;
+  status: ToolCallStatus;
+  output?: string;
+};
+
+export type StepStatus = "running" | "done" | "stopped";
+
+export type TraceStep = {
+  stepId: string;
+  agent: AgentName;
+  label: string;
+  status: StepStatus;
+  toolCalls: ToolCall[];
+};
 
 export type UserMessage = { id: string; role: "user"; text: string };
 
@@ -13,6 +38,7 @@ export type AssistantMessage = {
   text: string;
   status: AssistantStatus;
   errorMessage?: string;
+  steps?: TraceStep[];
 };
 
 export type ChatMessage = UserMessage | AssistantMessage;
@@ -31,6 +57,35 @@ export type ChatStoreDeps = {
 export function selectIsStreaming(state: Pick<ChatState, "messages">): boolean {
   const last = state.messages.at(-1);
   return last?.role === "assistant" && last.status === "streaming";
+}
+
+const NO_STEPS: TraceStep[] = [];
+
+export function selectLatestSteps(state: Pick<ChatState, "messages">): TraceStep[] {
+  const last = state.messages.at(-1);
+  return last?.role === "assistant" ? (last.steps ?? NO_STEPS) : NO_STEPS;
+}
+
+function changeStep(
+  steps: TraceStep[] | undefined,
+  stepId: string,
+  change: (step: TraceStep) => TraceStep,
+): Partial<AssistantMessage> {
+  if (!steps?.some((step) => step.stepId === stepId)) return {};
+  return { steps: steps.map((step) => (step.stepId === stepId ? change(step) : step)) };
+}
+
+function closeTrace(message: AssistantMessage): Partial<AssistantMessage> {
+  if (!message.steps) return {};
+  return {
+    steps: message.steps.map((step): TraceStep => ({
+      ...step,
+      status: step.status === "running" ? "stopped" : step.status,
+      toolCalls: step.toolCalls.map((call): ToolCall =>
+        call.status === "running" ? { ...call, status: "stopped" } : call,
+      ),
+    })),
+  };
 }
 
 export function createChatStore(
@@ -55,19 +110,69 @@ export function createChatStore(
     function applyEvent(id: string, event: AgentEvent) {
       switch (event.type) {
         case "start":
+          break;
         case "step_start":
+          patchAssistant(id, (message) => ({
+            steps: [
+              ...(message.steps ?? []),
+              {
+                stepId: event.stepId,
+                agent: event.agent,
+                label: event.label,
+                status: "running",
+                toolCalls: [],
+              },
+            ],
+          }));
+          break;
         case "step_end":
+          patchAssistant(id, (message) =>
+            changeStep(message.steps, event.stepId, (step) => ({ ...step, status: "done" })),
+          );
+          break;
         case "tool_call":
+          patchAssistant(id, (message) =>
+            changeStep(message.steps, event.stepId, (step) => ({
+              ...step,
+              toolCalls: [
+                ...step.toolCalls,
+                { callId: event.callId, name: event.name, args: event.args, status: "running" },
+              ],
+            })),
+          );
+          break;
         case "tool_result":
+          patchAssistant(id, (message) => {
+            const owner = message.steps?.find((step) =>
+              step.toolCalls.some((call) => call.callId === event.callId),
+            );
+            if (!owner) return {};
+            return changeStep(message.steps, owner.stepId, (step) => ({
+              ...step,
+              toolCalls: step.toolCalls.map((call): ToolCall =>
+                call.callId === event.callId
+                  ? { ...call, status: event.ok ? "success" : "failed", output: event.output }
+                  : call,
+              ),
+            }));
+          });
           break;
         case "token":
           patchAssistant(id, (message) => ({ text: message.text + event.text }));
           break;
         case "done":
-          patchAssistant(id, () => ({ status: event.reason === "aborted" ? "stopped" : "done" }));
+          patchAssistant(id, (message) =>
+            event.reason === "aborted"
+              ? { status: "stopped", ...closeTrace(message) }
+              : { status: "done" },
+          );
           break;
         case "error":
-          patchAssistant(id, () => ({ status: "error", errorMessage: event.message }));
+          patchAssistant(id, (message) => ({
+            status: "error",
+            errorMessage: event.message,
+            ...closeTrace(message),
+          }));
           break;
         default:
           return assertNever(event);
@@ -101,18 +206,20 @@ export function createChatStore(
             applyEvent(assistantId, event);
           }
           if (!sawTerminalEvent) {
-            patchAssistant(assistantId, () => ({
+            patchAssistant(assistantId, (message) => ({
               status: "error",
               errorMessage: "The connection closed before the answer was finished.",
+              ...closeTrace(message),
             }));
           }
         } catch (caught) {
-          patchAssistant(assistantId, () =>
+          patchAssistant(assistantId, (message) =>
             abort.signal.aborted
-              ? { status: "stopped" }
+              ? { status: "stopped", ...closeTrace(message) }
               : {
                   status: "error",
                   errorMessage: caught instanceof Error ? caught.message : "Something went wrong.",
+                  ...closeTrace(message),
                 },
           );
         } finally {
