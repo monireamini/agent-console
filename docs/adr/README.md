@@ -14,3 +14,4 @@ A decision is not rewritten. If it changes, a new ADR replaces it and the old on
 - [0005 Linting, formatting and CI](0005-lint-format-ci.md)
 - [0006 Rendering mode per route](0006-rendering-modes.md)
 - [0007 Streaming protocol: NDJSON over fetch](0007-streaming-protocol.md)
+- [0008 State management: a Zustand store for the chat](0008-state-management.md)

@@ -13,12 +13,12 @@ This is a learning and showcase project, not a production system.
 
 ## Status
 
-Phase 0 (foundation) and Phase 1 (streaming) are done. The server streams the answer of a mock agent as
-NDJSON and the browser can stop it. Phase 2 is in progress: the home page is now a chat screen
-built on a Zustand store. Component tests and the state-management ADR come next.
+Phases 0 (foundation), 1 (streaming) and 2 (chat UI) are done. The server streams the answer of a mock agent as
+NDJSON, and the home page is a chat screen with a Zustand store, a Stop button and auto-scroll.
+The next phase adds tool calls and a trace.
 
 1. Streaming `POST /api/chat` with a mock agent (done)
-2. Chat UI, Zustand state and a stop button (in progress)
+2. Chat UI, Zustand state and a stop button (done)
 3. Tool cards, trace and a reviewer agent
 4. Error and retry states, request ids, idempotency keys
 5. Chat history with TanStack Query
@@ -32,6 +32,7 @@ built on a Zustand store. Component tests and the state-management ADR come next
 - Next.js (App Router) and React
 - Strict TypeScript
 - Tailwind CSS v4 with design tokens
+- Zustand for client state
 - Jest and React Testing Library
 - ESLint and Prettier
 - GitHub Actions for CI, Dependabot for updates
@@ -99,7 +100,7 @@ src/app/                   routes: /, /about, /knowledge, /chats/[id]
 src/app/api/               route handlers: /api/health, /api/chat (streaming)
 src/app/globals.css        Tailwind import and design tokens
 src/components/            render badge, composer, nav links, chat screen, message list
-src/lib/                   render-time helper
+src/lib/                   shared helpers (render time)
 src/lib/agent/             events, mock agent, NDJSON writer and reader, chat client
 src/lib/chat/              Zustand chat store
 eslint.config.mjs          ESLint flat config
@@ -118,7 +119,7 @@ The reasons behind the main choices are in [docs/adr](docs/adr/README.md).
 
 Commit messages: `[Phase N] type(scope): subject`, for example
 `[Phase 0] chore: scaffold Next.js`. Each finished phase gets a git tag, for example
-`phase-0-foundation` and `phase-1-streaming`.
+`phase-0-foundation`, `phase-1-streaming` and `phase-2-chat-ui`.
 
 ## License
 
