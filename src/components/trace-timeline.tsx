@@ -38,6 +38,7 @@ export function TraceTimeline({ steps }: { steps: TraceStep[] }) {
           <p className="pl-4 text-xs">
             {step.agent} · {STEP_STATUS_LABEL[step.status]}
           </p>
+          {step.text && <p className="pl-4 text-xs whitespace-pre-wrap text-ink">{step.text}</p>}
           {step.toolCalls.length > 0 && (
             <ul className="space-y-1 pl-4">
               {step.toolCalls.map((call) => (

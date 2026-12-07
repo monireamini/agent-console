@@ -28,6 +28,8 @@ export type TraceStep = {
   label: string;
   status: StepStatus;
   toolCalls: ToolCall[];
+  // What the step wrote itself, for example the reviewer's note.
+  text?: string;
 };
 
 export type UserMessage = { id: string; role: "user"; text: string };
@@ -157,9 +159,20 @@ export function createChatStore(
             }));
           });
           break;
-        case "token":
-          patchAssistant(id, (message) => ({ text: message.text + event.text }));
+        case "token": {
+          const { stepId } = event;
+          if (stepId === undefined) {
+            patchAssistant(id, (message) => ({ text: message.text + event.text }));
+          } else {
+            patchAssistant(id, (message) =>
+              changeStep(message.steps, stepId, (step) => ({
+                ...step,
+                text: (step.text ?? "") + event.text,
+              })),
+            );
+          }
           break;
+        }
         case "done":
           patchAssistant(id, (message) =>
             event.reason === "aborted"

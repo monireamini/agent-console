@@ -77,6 +77,9 @@ Events: `start`, `token`, `done` and `error`, plus `step_start`, `step_end`, `to
 Closing the connection stops the agent. Bad requests get a normal `400` JSON response. The
 reasons for this design are in [ADR 0007](docs/adr/0007-streaming-protocol.md) and [ADR 0009](docs/adr/0009-trace-events.md).
 
+A `token` with a `stepId` belongs to that step, not to the answer: the reviewer agent sends its
+note this way. The reasons are in [ADR 0010](docs/adr/0010-reviewer-agent.md).
+
 ## Pages and rendering modes
 
 Every page shows how it was rendered and when. Compare the time with the mode.
@@ -99,10 +102,12 @@ docs/adr/                  architecture decision records
 src/app/                   routes: /, /about, /knowledge, /chats/[id]
 src/app/api/               route handlers: /api/health, /api/chat (streaming)
 src/app/globals.css        Tailwind import and design tokens
-src/components/            render badge, composer, nav links, chat screen, message list
-src/lib/                   shared helpers (render time)
-src/lib/agent/             events, mock agent, NDJSON writer and reader, chat client
-src/lib/chat/              Zustand chat store
+src/components/            render badge, composer, nav links, chat screen, message list and item,
+                           tool-call card, trace timeline
+src/lib/                   shared helpers (render time, assertNever)
+src/lib/agent/             events, mock agent with a calculator tool, NDJSON writer and reader,
+                           chat client
+src/lib/chat/              Zustand chat store, with the trace (steps and tool calls)
 eslint.config.mjs          ESLint flat config
 .prettierrc.json           Prettier options and the Tailwind plugin
 jest.config.mjs            Jest config built on next/jest
@@ -119,7 +124,7 @@ The reasons behind the main choices are in [docs/adr](docs/adr/README.md).
 
 Commit messages: `[Phase N] type(scope): subject`, for example
 `[Phase 0] chore: scaffold Next.js`. Each finished phase gets a git tag, for example
-`phase-0-foundation`, `phase-1-streaming` and `phase-2-chat-ui`.
+`phase-0-foundation`, `phase-1-streaming`, `phase-2-chat-ui` and `phase-3-trace-and-tools`.
 
 ## License
 

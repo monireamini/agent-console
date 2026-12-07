@@ -4,7 +4,7 @@ export type ToolArgs = Record<string, unknown>;
 
 export type AgentStartEvent = { type: "start"; runId: string };
 
-export type AgentTokenEvent = { type: "token"; text: string };
+export type AgentTokenEvent = { type: "token"; text: string; stepId?: string };
 
 export type AgentDoneEvent = { type: "done"; reason: "complete" | "aborted" };
 

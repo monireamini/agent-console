@@ -15,7 +15,10 @@ export async function POST(request: Request): Promise<Response> {
     return Response.json({ error: parsed.error }, { status: 400 });
   }
 
-  const events = runMockAgent({ prompt: parsed.value.prompt }, { signal: request.signal });
+  const events = runMockAgent(
+    { prompt: parsed.value.prompt },
+    { signal: request.signal, reviewer: true },
+  );
 
   return new Response(eventsToNdjsonStream(events), {
     headers: {

@@ -22,7 +22,11 @@ export function parseAgentEvent(value: unknown): AgentEvent | null {
     case "start":
       return typeof value.runId === "string" ? { type: "start", runId: value.runId } : null;
     case "token":
-      return typeof value.text === "string" ? { type: "token", text: value.text } : null;
+      if (typeof value.text !== "string") return null;
+      if (value.stepId === undefined) return { type: "token", text: value.text };
+      return typeof value.stepId === "string"
+        ? { type: "token", text: value.text, stepId: value.stepId }
+        : null;
     case "done":
       return value.reason === "complete" || value.reason === "aborted"
         ? { type: "done", reason: value.reason }

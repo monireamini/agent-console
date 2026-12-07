@@ -31,6 +31,8 @@ describe("POST /api/chat with a calculation", () => {
       "tool_call",
       "tool_result",
       "step_end",
+      "step_start",
+      "step_end",
       "done",
     ]);
     expect(events.at(-1)).toEqual({ type: "done", reason: "complete" });
