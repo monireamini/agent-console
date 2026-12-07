@@ -1,4 +1,5 @@
 import type { AssistantMessage, ChatMessage } from "@/lib/chat/chat-store";
+import { ToolCallCard } from "./tool-call-card";
 
 // Presentational: it only turns one message into markup. No state, no store.
 export function MessageItem({ message }: { message: ChatMessage }) {
@@ -16,12 +17,17 @@ export function MessageItem({ message }: { message: ChatMessage }) {
   return <AssistantItem message={message} />;
 }
 
-// The agent answer has no border or bubble: just text, plus a small status line when needed.
+// The agent answer has no border or bubble: just text, tool-call cards when the agent used
+// tools, and a small status line when needed.
 function AssistantItem({ message }: { message: AssistantMessage }) {
   const hasText = message.text !== "";
+  const toolCalls = message.steps?.flatMap((step) => step.toolCalls) ?? [];
 
   return (
     <article aria-label="Agent" className="space-y-2 text-ink">
+      {toolCalls.map((call) => (
+        <ToolCallCard key={call.callId} call={call} />
+      ))}
       {hasText && <p className="whitespace-pre-wrap">{message.text}</p>}
       {message.status === "streaming" && !hasText && <p className="text-muted">Thinking…</p>}
       {message.status === "stopped" && <p className="text-sm text-muted">Stopped</p>}

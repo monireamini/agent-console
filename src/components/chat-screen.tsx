@@ -1,14 +1,16 @@
 "use client";
 
-import { selectIsStreaming, useChatStore } from "@/lib/chat/chat-store";
+import { selectIsStreaming, selectLatestSteps, useChatStore } from "@/lib/chat/chat-store";
 import { Composer } from "./composer";
 import { MessageList } from "./message-list";
+import { TraceTimeline } from "./trace-timeline";
 
 // The only component that talks to the store. Each selector reads one small slice,
 // so this component re-renders only when that slice changes.
 export function ChatScreen() {
   const messages = useChatStore((state) => state.messages);
   const isStreaming = useChatStore(selectIsStreaming);
+  const steps = useChatStore(selectLatestSteps);
   const send = useChatStore((state) => state.send);
   const stop = useChatStore((state) => state.stop);
 
@@ -18,12 +20,11 @@ export function ChatScreen() {
         <MessageList messages={messages} />
         <Composer isStreaming={isStreaming} onSend={(prompt) => void send(prompt)} onStop={stop} />
       </section>
-      {/* Room for the trace column (Phase 3). Hidden below the lg breakpoint. */}
       <aside
         aria-label="Trace"
-        className="hidden w-72 shrink-0 rounded-bubble border border-line p-4 text-sm text-muted lg:block"
+        className="hidden w-72 shrink-0 overflow-y-auto rounded-bubble border border-line p-4 text-sm text-muted lg:block"
       >
-        Agent steps and tool calls will appear here.
+        <TraceTimeline steps={steps} />
       </aside>
     </div>
   );
