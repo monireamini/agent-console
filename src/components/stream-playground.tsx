@@ -78,12 +78,21 @@ export function StreamPlayground() {
           onChange={(event) => setPrompt(event.target.value)}
           className="min-w-0 flex-1 rounded-composer border border-line bg-composer px-4 py-2 text-ink focus:border-line-focus focus:outline-none"
         />
+        {/* Separate keys: one DOM button must not turn from Stop into Send during a click. */}
         {isStreaming ? (
-          <button type="button" onClick={stop} className="rounded-chip bg-chip px-4 py-2 text-ink">
+          <button
+            key="stop"
+            type="button"
+            onClick={(event) => {
+              event.preventDefault();
+              stop();
+            }}
+            className="rounded-chip bg-chip px-4 py-2 text-ink"
+          >
             Stop
           </button>
         ) : (
-          <button type="submit" className="rounded-chip bg-chip px-4 py-2 text-ink">
+          <button key="send" type="submit" className="rounded-chip bg-chip px-4 py-2 text-ink">
             Send
           </button>
         )}

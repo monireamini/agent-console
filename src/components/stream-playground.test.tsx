@@ -86,4 +86,22 @@ describe("StreamPlayground", () => {
 
     expect(await screen.findByText("Status: stopped")).toBeTruthy();
   });
+
+  it("uses separate buttons for Send and Stop, so a Stop click cannot submit the form", async () => {
+    mockedStreamChat.mockImplementation(async function* (_prompt, signal) {
+      yield { type: "token", text: "partial" };
+      await new Promise<never>((_resolve, reject) => {
+        signal?.addEventListener("abort", () => reject(new DOMException("Aborted", "AbortError")));
+      });
+    });
+    render(<StreamPlayground />);
+
+    fireEvent.click(screen.getByRole("button", { name: "Send" }));
+    const stopButton = await screen.findByRole("button", { name: "Stop" });
+    fireEvent.click(stopButton);
+
+    expect(await screen.findByText("Status: stopped")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Send" })).not.toBe(stopButton);
+    expect(mockedStreamChat).toHaveBeenCalledTimes(1);
+  });
 });
