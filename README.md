@@ -13,12 +13,12 @@ This is a learning and showcase project, not a production system.
 
 ## Status
 
-Phase 0 (foundation) and Phase 1 (streaming) are done. The server streams a mock agent's answer as
-NDJSON, the browser reads it and can stop it, and a temporary `/playground` page shows the whole
-loop. The real chat UI comes next.
+Phase 0 (foundation) and Phase 1 (streaming) are done. The server streams the answer of a mock agent as
+NDJSON and the browser can stop it. Phase 2 is in progress: the home page is now a chat screen
+built on a Zustand store. Component tests and the state-management ADR come next.
 
 1. Streaming `POST /api/chat` with a mock agent (done)
-2. Chat UI, Zustand state and a stop button
+2. Chat UI, Zustand state and a stop button (in progress)
 3. Tool cards, trace and a reviewer agent
 4. Error and retry states, request ids, idempotency keys
 5. Chat history with TanStack Query
@@ -80,13 +80,12 @@ reasons for this design are in [ADR 0007](docs/adr/0007-streaming-protocol.md).
 
 Every page shows how it was rendered and when. Compare the time with the mode.
 
-| Route         | Mode                           | What to notice                                   |
-| ------------- | ------------------------------ | ------------------------------------------------ |
-| `/`           | static + client island         | time is the build time; the composer is hydrated |
-| `/about`      | static (SSG)                   | time is the build time                           |
-| `/knowledge`  | ISR, `revalidate = 60`         | time changes at most once a minute               |
-| `/chats/[id]` | SSR, `force-dynamic`, Suspense | time is "now"; the trace streams in 1.5 s later  |
-| `/playground` | static + client island         | temporary page: send a prompt, watch it stream   |
+| Route         | Mode                           | What to notice                                      |
+| ------------- | ------------------------------ | --------------------------------------------------- |
+| `/`           | static + client island         | time is the build time; the chat screen is hydrated |
+| `/about`      | static (SSG)                   | time is the build time                              |
+| `/knowledge`  | ISR, `revalidate = 60`         | time changes at most once a minute                  |
+| `/chats/[id]` | SSR, `force-dynamic`, Suspense | time is "now"; the trace streams in 1.5 s later     |
 
 Use `yarn build && yarn start` to see this. In `yarn dev` every page renders on every request.
 
@@ -96,12 +95,13 @@ Use `yarn build && yarn start` to see this. In `yarn dev` every page renders on 
 .github/workflows/ci.yml   CI: format, lint, types, tests, build
 .github/dependabot.yml     weekly updates for packages and actions
 docs/adr/                  architecture decision records
-src/app/                   routes: /, /about, /knowledge, /chats/[id], /playground
+src/app/                   routes: /, /about, /knowledge, /chats/[id]
 src/app/api/               route handlers: /api/health, /api/chat (streaming)
 src/app/globals.css        Tailwind import and design tokens
-src/components/            render badge, composer, nav links, stream playground
+src/components/            render badge, composer, nav links, chat screen, message list
 src/lib/                   render-time helper
 src/lib/agent/             events, mock agent, NDJSON writer and reader, chat client
+src/lib/chat/              Zustand chat store
 eslint.config.mjs          ESLint flat config
 .prettierrc.json           Prettier options and the Tailwind plugin
 jest.config.mjs            Jest config built on next/jest
