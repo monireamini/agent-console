@@ -66,12 +66,12 @@ describe("readEvents", () => {
     expect(events).toEqual([sample[0]]);
   });
 
-  it("throws a protocol error for invalid JSON and for unknown events", async () => {
+  it("throws a protocol error for invalid JSON and for a known event with a wrong shape", async () => {
     await expect(collect(readEvents(streamOf([encoder.encode("not json\n")])))).rejects.toThrow(
       StreamProtocolError,
     );
     await expect(
-      collect(readEvents(streamOf([encoder.encode('{"type":"nope"}\n')]))),
+      collect(readEvents(streamOf([encoder.encode('{"type":"token"}\n')]))),
     ).rejects.toThrow(StreamProtocolError);
   });
 

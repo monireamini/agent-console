@@ -73,9 +73,9 @@ curl -N -X POST http://localhost:3000/api/chat \
   -d '{"prompt":"hello"}'
 ```
 
-Events: `start`, `token`, `done` and `error`. Every run ends with exactly one `done` or `error`.
+Events: `start`, `token`, `done` and `error`, plus `step_start`, `step_end`, `tool_call` and `tool_result` for the agent trace. Every run ends with exactly one `done` or `error`. A client skips event types it does not know.
 Closing the connection stops the agent. Bad requests get a normal `400` JSON response. The
-reasons for this design are in [ADR 0007](docs/adr/0007-streaming-protocol.md).
+reasons for this design are in [ADR 0007](docs/adr/0007-streaming-protocol.md) and [ADR 0009](docs/adr/0009-trace-events.md).
 
 ## Pages and rendering modes
 

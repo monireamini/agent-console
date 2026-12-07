@@ -1,6 +1,7 @@
 import { create } from "zustand";
 import { streamChat as defaultStreamChat } from "@/lib/agent/chat-client";
 import { isTerminalEvent, type AgentEvent } from "@/lib/agent/events";
+import { assertNever } from "@/lib/assert-never";
 
 export type AssistantStatus = "streaming" | "done" | "stopped" | "error";
 
@@ -54,6 +55,10 @@ export function createChatStore(
     function applyEvent(id: string, event: AgentEvent) {
       switch (event.type) {
         case "start":
+        case "step_start":
+        case "step_end":
+        case "tool_call":
+        case "tool_result":
           break;
         case "token":
           patchAssistant(id, (message) => ({ text: message.text + event.text }));
@@ -64,6 +69,8 @@ export function createChatStore(
         case "error":
           patchAssistant(id, () => ({ status: "error", errorMessage: event.message }));
           break;
+        default:
+          return assertNever(event);
       }
     }
 

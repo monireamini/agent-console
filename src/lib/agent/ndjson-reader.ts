@@ -1,4 +1,4 @@
-import type { AgentEvent } from "./events";
+import { isKnownEventType, type AgentEvent, type AgentName } from "./events";
 
 export class StreamProtocolError extends Error {
   constructor(message: string) {
@@ -7,35 +7,63 @@ export class StreamProtocolError extends Error {
   }
 }
 
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+function isAgentName(value: unknown): value is AgentName {
+  return value === "worker" || value === "reviewer";
+}
+
 export function parseAgentEvent(value: unknown): AgentEvent | null {
-  if (typeof value !== "object" || value === null || !("type" in value)) return null;
+  if (!isRecord(value)) return null;
 
   switch (value.type) {
     case "start":
-      return "runId" in value && typeof value.runId === "string"
-        ? { type: "start", runId: value.runId }
-        : null;
+      return typeof value.runId === "string" ? { type: "start", runId: value.runId } : null;
     case "token":
-      return "text" in value && typeof value.text === "string"
-        ? { type: "token", text: value.text }
-        : null;
+      return typeof value.text === "string" ? { type: "token", text: value.text } : null;
     case "done":
-      return "reason" in value && (value.reason === "complete" || value.reason === "aborted")
+      return value.reason === "complete" || value.reason === "aborted"
         ? { type: "done", reason: value.reason }
         : null;
     case "error":
-      return "code" in value &&
-        typeof value.code === "string" &&
-        "message" in value &&
-        typeof value.message === "string"
+      return typeof value.code === "string" && typeof value.message === "string"
         ? { type: "error", code: value.code, message: value.message }
+        : null;
+    case "step_start":
+      return typeof value.stepId === "string" &&
+        isAgentName(value.agent) &&
+        typeof value.label === "string"
+        ? { type: "step_start", stepId: value.stepId, agent: value.agent, label: value.label }
+        : null;
+    case "step_end":
+      return typeof value.stepId === "string" ? { type: "step_end", stepId: value.stepId } : null;
+    case "tool_call":
+      return typeof value.callId === "string" &&
+        typeof value.stepId === "string" &&
+        typeof value.name === "string" &&
+        isRecord(value.args)
+        ? {
+            type: "tool_call",
+            callId: value.callId,
+            stepId: value.stepId,
+            name: value.name,
+            args: value.args,
+          }
+        : null;
+    case "tool_result":
+      return typeof value.callId === "string" &&
+        typeof value.ok === "boolean" &&
+        typeof value.output === "string"
+        ? { type: "tool_result", callId: value.callId, ok: value.ok, output: value.output }
         : null;
     default:
       return null;
   }
 }
 
-function parseLine(line: string): AgentEvent {
+function parseLine(line: string): AgentEvent | null {
   let json: unknown;
   try {
     json = JSON.parse(line);
@@ -44,8 +72,12 @@ function parseLine(line: string): AgentEvent {
   }
 
   const event = parseAgentEvent(json);
-  if (!event) throw new StreamProtocolError("Malformed event line: unknown event shape.");
-  return event;
+  if (event) return event;
+
+  if (isRecord(json) && typeof json.type === "string" && !isKnownEventType(json.type)) {
+    return null;
+  }
+  throw new StreamProtocolError("Malformed event line: unknown event shape.");
 }
 
 export async function* readEvents(
@@ -65,12 +97,17 @@ export async function* readEvents(
       buffer = lines.pop() ?? "";
 
       for (const line of lines) {
-        if (line.trim() !== "") yield parseLine(line);
+        if (line.trim() === "") continue;
+        const event = parseLine(line);
+        if (event) yield event;
       }
     }
 
     buffer += decoder.decode();
-    if (buffer.trim() !== "") yield parseLine(buffer);
+    if (buffer.trim() !== "") {
+      const event = parseLine(buffer);
+      if (event) yield event;
+    }
   } finally {
     await reader.cancel().catch(() => undefined);
   }
