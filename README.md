@@ -13,13 +13,15 @@ This is a learning and showcase project, not a production system.
 
 ## Status
 
-Phases 0 (foundation), 1 (streaming) and 2 (chat UI) are done. The server streams the answer of a mock agent as
+Phases 0 (foundation), 1 (streaming), 2 (chat UI) and 3 (tools and trace) are done. The server streams the answer of a mock agent as
 NDJSON, and the home page is a chat screen with a Zustand store, a Stop button and auto-scroll.
-The next phase adds tool calls and a trace.
+The agent can use a calculator tool, and a reviewer agent checks the answer. Tool calls appear as
+cards in the answer, and the trace column shows the steps. The next phase adds error and retry
+states.
 
 1. Streaming `POST /api/chat` with a mock agent (done)
 2. Chat UI, Zustand state and a stop button (done)
-3. Tool cards, trace and a reviewer agent
+3. Tool cards, trace and a reviewer agent (done)
 4. Error and retry states, request ids, idempotency keys
 5. Chat history with TanStack Query
 6. RAG `search_docs` tool with sources
