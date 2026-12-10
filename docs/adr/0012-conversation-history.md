@@ -1,0 +1,50 @@
+# 0012. Conversation history and server state
+
+- Status: Accepted
+- Date: 2026-12-11
+
+## Context
+
+A chat disappears on reload. We want a list of conversations that can be opened and deleted. The app
+now has two kinds of state: what the server has saved, and the answer that is streaming right now.
+
+## Decision
+
+Ownership:
+
+- TanStack Query owns server state: the conversation list and a saved conversation.
+- Zustand owns the live chat: the messages on screen, streaming, stop and retry
+  ([ADR 0008](0008-state-management.md)).
+- Opening a conversation copies the saved data into the store once. The server prefetches it, so
+  the store becomes one instance per request, behind a provider.
+- Query keys are `["conversations"]` and `["conversations", id]`. `staleTime` is 30 seconds. Both
+  are invalidated when an answer ends. Delete is optimistic and rolls back on failure.
+
+Data:
+
+- A conversation holds exchanges: one prompt and its answer.
+- The history lives in a repository in server memory, kept on `globalThis` so that route handlers
+  and pages share one instance.
+
+API:
+
+- `GET /api/conversations`: `200 { conversations }`, newest first, without exchanges.
+- `POST /api/conversations`: `201 { conversation }`, empty.
+- `GET /api/conversations/[id]`: `200 { conversation }` or `404`.
+- `DELETE /api/conversations/[id]`: `204` or `404`.
+- `404` bodies are `{ error, code: "conversation_not_found" }`.
+
+Saving:
+
+- `POST /api/chat` gets an optional `conversationId`. The server saves the exchange when the run
+  ends. Without the field, nothing is saved.
+- The exchange id is the idempotency key (or the request id if there is no key). Saving the same id
+  again replaces the exchange, so a retry never adds a duplicate.
+
+## Consequences
+
+- A restart loses the history, and several replicas would each have their own. A database is the
+  fix for both.
+- There are no users: everyone who can reach the server sees every conversation.
+- Nothing limits how much memory the history can use.
+- In development, a change to the repository code needs a server restart.
