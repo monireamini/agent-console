@@ -60,7 +60,11 @@ describe("ChatScreen", () => {
 
     expect(await screen.findByText("Hello world")).toBeInTheDocument();
     expect(screen.getByRole("article", { name: "You" })).toHaveTextContent("hi");
-    expect(mockedStreamChat).toHaveBeenCalledWith("hi", expect.any(AbortSignal));
+    expect(mockedStreamChat).toHaveBeenCalledWith(
+      "hi",
+      expect.any(AbortSignal),
+      expect.objectContaining({ idempotencyKey: expect.any(String) }),
+    );
     expect(box).toHaveValue("");
     expect(screen.getByRole("button", { name: /send/i })).toBeInTheDocument();
   });

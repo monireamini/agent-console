@@ -1,5 +1,11 @@
+import { ChatRequestError } from "./chat-error";
 import type { AgentEvent } from "./events";
-import { readEvents } from "./ndjson-reader";
+import { readEvents, StreamProtocolError } from "./ndjson-reader";
+
+export type StreamChatOptions = {
+  idempotencyKey?: string;
+  onRequestId?: (requestId: string) => void;
+};
 
 async function errorMessage(response: Response): Promise<string> {
   const data: unknown = await response.json().catch(() => null);
@@ -12,16 +18,39 @@ async function errorMessage(response: Response): Promise<string> {
 export async function* streamChat(
   prompt: string,
   signal?: AbortSignal,
+  options: StreamChatOptions = {},
 ): AsyncGenerator<AgentEvent, void, void> {
-  const response = await fetch("/api/chat", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ prompt }),
-    signal,
-  });
+  const { idempotencyKey, onRequestId } = options;
+  let response: Response;
+  try {
+    response = await fetch("/api/chat", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        ...(idempotencyKey && { "Idempotency-Key": idempotencyKey }),
+      },
+      body: JSON.stringify({ prompt }),
+      signal,
+    });
+  } catch (caught) {
+    if (signal?.aborted) throw caught;
+    throw new ChatRequestError("Could not reach the server.", true);
+  }
 
-  if (!response.ok) throw new Error(await errorMessage(response));
+  const requestId = response.headers.get("X-Request-Id");
+  if (requestId) onRequestId?.(requestId);
+
+  if (!response.ok) {
+    const retryable = response.status >= 500 || response.status === 409;
+    throw new ChatRequestError(await errorMessage(response), retryable);
+  }
   if (!response.body) throw new Error("The response has no body to read.");
 
-  yield* readEvents(response.body);
+  try {
+    yield* readEvents(response.body);
+  } catch (caught) {
+    // A broken protocol is a bug: the same request would break again.
+    if (signal?.aborted || caught instanceof StreamProtocolError) throw caught;
+    throw new ChatRequestError("The connection was lost.", true);
+  }
 }

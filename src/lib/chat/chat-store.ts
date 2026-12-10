@@ -1,7 +1,9 @@
 import { create } from "zustand";
 import { streamChat as defaultStreamChat } from "@/lib/agent/chat-client";
+import { ChatRequestError } from "@/lib/agent/chat-error";
 import {
   isTerminalEvent,
+  type AgentErrorEvent,
   type AgentEvent,
   type AgentName,
   type ToolArgs,
@@ -40,6 +42,12 @@ export type AssistantMessage = {
   text: string;
   status: AssistantStatus;
   errorMessage?: string;
+  // Only set on an error that may be tried again.
+  retryable?: boolean;
+  // The server's id of the latest attempt, to find it in the logs.
+  requestId?: string;
+  // How many times this answer was requested. Missing means once.
+  attempts?: number;
   steps?: TraceStep[];
 };
 
@@ -48,17 +56,43 @@ export type ChatMessage = UserMessage | AssistantMessage;
 export type ChatState = {
   messages: ChatMessage[];
   send: (prompt: string) => Promise<void>;
+  retry: (messageId: string) => Promise<void>;
   stop: () => void;
 };
 
 export type ChatStoreDeps = {
   streamChat: typeof defaultStreamChat;
   createId: () => string;
+  // The rest have defaults. Tests replace them to control keys and time.
+  createKey?: () => string;
+  sleep?: (ms: number, signal: AbortSignal) => Promise<void>;
+  random?: () => number;
 };
+
+export const MAX_AUTO_RETRIES = 2;
+const BASE_DELAY_MS = 500;
+
+function wait(ms: number, signal: AbortSignal): Promise<void> {
+  return new Promise((resolve) => {
+    function finish() {
+      clearTimeout(timer);
+      signal.removeEventListener("abort", finish);
+      resolve();
+    }
+    const timer = setTimeout(finish, ms);
+    signal.addEventListener("abort", finish);
+  });
+}
 
 export function selectIsStreaming(state: Pick<ChatState, "messages">): boolean {
   const last = state.messages.at(-1);
   return last?.role === "assistant" && last.status === "streaming";
+}
+
+// The id of the answer that can be retried: only the last message, so history stays in order.
+export function selectRetryableId(state: Pick<ChatState, "messages">): string | null {
+  const last = state.messages.at(-1);
+  return last?.role === "assistant" && last.status === "error" && last.retryable ? last.id : null;
 }
 
 const NO_STEPS: TraceStep[] = [];
@@ -94,6 +128,11 @@ export function createChatStore(
   deps: ChatStoreDeps = { streamChat: defaultStreamChat, createId: () => crypto.randomUUID() },
 ) {
   let controller: AbortController | null = null;
+  // One key per answer. Nothing renders it, so it is not part of the state.
+  const keys = new Map<string, string>();
+  const createKey = deps.createKey ?? (() => crypto.randomUUID());
+  const sleep = deps.sleep ?? wait;
+  const random = deps.random ?? Math.random;
 
   return create<ChatState>()((set, get) => {
     function patchAssistant(
@@ -184,11 +223,91 @@ export function createChatStore(
           patchAssistant(id, (message) => ({
             status: "error",
             errorMessage: event.message,
+            ...(event.retryable && { retryable: true }),
             ...closeTrace(message),
           }));
           break;
         default:
           return assertNever(event);
+      }
+    }
+
+    function markStopped(id: string) {
+      patchAssistant(id, (message) => ({ status: "stopped", ...closeTrace(message) }));
+    }
+
+    // One request. A failure is returned, not applied, so the caller can retry first.
+    async function attempt(id: string, prompt: string, signal: AbortSignal) {
+      let failure: AgentErrorEvent | null = null;
+      let finished = false;
+      // True once something arrived that the user can see.
+      let progressed = false;
+      const fail = (message: string, retryable: boolean): AgentErrorEvent => ({
+        type: "error",
+        code: "client",
+        message,
+        retryable,
+      });
+
+      try {
+        const events = deps.streamChat(prompt, signal, {
+          idempotencyKey: keys.get(id),
+          onRequestId: (requestId) => patchAssistant(id, () => ({ requestId })),
+        });
+        for await (const event of events) {
+          if (isTerminalEvent(event)) finished = true;
+          if (event.type === "error") {
+            failure = event;
+            continue;
+          }
+          if (event.type !== "start") progressed = true;
+          applyEvent(id, event);
+        }
+        if (!finished) {
+          if (signal.aborted) markStopped(id);
+          else failure = fail("The connection closed before the answer was finished.", true);
+        }
+      } catch (caught) {
+        if (signal.aborted) {
+          markStopped(id);
+        } else {
+          failure = fail(
+            caught instanceof Error ? caught.message : "Something went wrong.",
+            caught instanceof ChatRequestError && caught.retryable,
+          );
+        }
+      }
+
+      return { failure, progressed };
+    }
+
+    async function run(id: string, prompt: string) {
+      const abort = new AbortController();
+      controller = abort;
+      try {
+        for (let retries = 0; ; retries += 1) {
+          const { failure, progressed } = await attempt(id, prompt, abort.signal);
+          if (!failure) return;
+
+          // Never retry on our own once the user has seen part of the answer.
+          if (!failure.retryable || progressed || retries === MAX_AUTO_RETRIES) {
+            applyEvent(id, failure);
+            return;
+          }
+
+          // Exponential backoff with full jitter.
+          await sleep(random() * BASE_DELAY_MS * 2 ** retries, abort.signal);
+          if (abort.signal.aborted) {
+            markStopped(id);
+            return;
+          }
+          patchAssistant(id, (message) => ({
+            attempts: (message.attempts ?? 1) + 1,
+            requestId: undefined,
+          }));
+        }
+      } finally {
+        if (controller === abort) controller = null;
       }
     }
 
@@ -201,8 +320,7 @@ export function createChatStore(
 
         const userId = deps.createId();
         const assistantId = deps.createId();
-        const abort = new AbortController();
-        controller = abort;
+        keys.set(assistantId, createKey());
 
         set((state) => ({
           messages: [
@@ -212,32 +330,27 @@ export function createChatStore(
           ],
         }));
 
-        let sawTerminalEvent = false;
-        try {
-          for await (const event of deps.streamChat(text, abort.signal)) {
-            if (isTerminalEvent(event)) sawTerminalEvent = true;
-            applyEvent(assistantId, event);
-          }
-          if (!sawTerminalEvent) {
-            patchAssistant(assistantId, (message) => ({
-              status: "error",
-              errorMessage: "The connection closed before the answer was finished.",
-              ...closeTrace(message),
-            }));
-          }
-        } catch (caught) {
-          patchAssistant(assistantId, (message) =>
-            abort.signal.aborted
-              ? { status: "stopped", ...closeTrace(message) }
-              : {
-                  status: "error",
-                  errorMessage: caught instanceof Error ? caught.message : "Something went wrong.",
-                  ...closeTrace(message),
-                },
-          );
-        } finally {
-          if (controller === abort) controller = null;
-        }
+        await run(assistantId, text);
+      },
+
+      retry: async (messageId) => {
+        const { messages } = get();
+        const failed = messages.at(-1);
+        const question = messages.at(-2);
+        if (selectRetryableId(get()) !== messageId) return;
+        if (failed?.role !== "assistant" || question?.role !== "user") return;
+
+        // A clean answer replaces the failed one. The key stays the same.
+        const fresh: AssistantMessage = {
+          id: messageId,
+          role: "assistant",
+          text: "",
+          status: "streaming",
+          attempts: (failed.attempts ?? 1) + 1,
+        };
+        set({ messages: [...messages.slice(0, -1), fresh] });
+
+        await run(messageId, question.text);
       },
 
       stop: () => {
