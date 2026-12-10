@@ -1,54 +1,20 @@
 import { create } from "zustand";
 import { streamChat as defaultStreamChat } from "@/lib/agent/chat-client";
 import { ChatRequestError } from "@/lib/agent/chat-error";
-import {
-  isTerminalEvent,
-  type AgentErrorEvent,
-  type AgentEvent,
-  type AgentName,
-  type ToolArgs,
-} from "@/lib/agent/events";
-import { assertNever } from "@/lib/assert-never";
+import { isTerminalEvent, type AgentErrorEvent, type AgentEvent } from "@/lib/agent/events";
+import { applyEvent, stopAnswer, type Answer, type TraceStep } from "./answer";
 
-export type AssistantStatus = "streaming" | "done" | "stopped" | "error";
-
-export type ToolCallStatus = "running" | "success" | "failed" | "stopped";
-
-export type ToolCall = {
-  callId: string;
-  name: string;
-  args: ToolArgs;
-  status: ToolCallStatus;
-  output?: string;
-};
-
-export type StepStatus = "running" | "done" | "stopped";
-
-export type TraceStep = {
-  stepId: string;
-  agent: AgentName;
-  label: string;
-  status: StepStatus;
-  toolCalls: ToolCall[];
-  // What the step wrote itself, for example the reviewer's note.
-  text?: string;
-};
+export type { AssistantStatus, StepStatus, ToolCall, ToolCallStatus, TraceStep } from "./answer";
 
 export type UserMessage = { id: string; role: "user"; text: string };
 
-export type AssistantMessage = {
+export type AssistantMessage = Answer & {
   id: string;
   role: "assistant";
-  text: string;
-  status: AssistantStatus;
-  errorMessage?: string;
-  // Only set on an error that may be tried again.
-  retryable?: boolean;
   // The server's id of the latest attempt, to find it in the logs.
   requestId?: string;
   // How many times this answer was requested. Missing means once.
   attempts?: number;
-  steps?: TraceStep[];
 };
 
 export type ChatMessage = UserMessage | AssistantMessage;
@@ -107,28 +73,6 @@ export function selectLatestSteps(state: Pick<ChatState, "messages">): TraceStep
   return last?.role === "assistant" ? (last.steps ?? NO_STEPS) : NO_STEPS;
 }
 
-function changeStep(
-  steps: TraceStep[] | undefined,
-  stepId: string,
-  change: (step: TraceStep) => TraceStep,
-): Partial<AssistantMessage> {
-  if (!steps?.some((step) => step.stepId === stepId)) return {};
-  return { steps: steps.map((step) => (step.stepId === stepId ? change(step) : step)) };
-}
-
-function closeTrace(message: AssistantMessage): Partial<AssistantMessage> {
-  if (!message.steps) return {};
-  return {
-    steps: message.steps.map((step): TraceStep => ({
-      ...step,
-      status: step.status === "running" ? "stopped" : step.status,
-      toolCalls: step.toolCalls.map((call): ToolCall =>
-        call.status === "running" ? { ...call, status: "stopped" } : call,
-      ),
-    })),
-  };
-}
-
 export function createChatStore(
   deps: ChatStoreDeps = { streamChat: defaultStreamChat, createId: () => crypto.randomUUID() },
 ) {
@@ -140,105 +84,20 @@ export function createChatStore(
   const random = deps.random ?? Math.random;
 
   return create<ChatState>()((set, get) => {
-    function patchAssistant(
-      id: string,
-      patch: (message: AssistantMessage) => Partial<AssistantMessage>,
-    ) {
+    function updateAssistant(id: string, change: (message: AssistantMessage) => AssistantMessage) {
       set((state) => ({
         messages: state.messages.map((message) =>
-          message.role === "assistant" && message.id === id
-            ? { ...message, ...patch(message) }
-            : message,
+          message.role === "assistant" && message.id === id ? change(message) : message,
         ),
       }));
     }
 
-    function applyEvent(id: string, event: AgentEvent) {
-      switch (event.type) {
-        case "start":
-          break;
-        case "step_start":
-          patchAssistant(id, (message) => ({
-            steps: [
-              ...(message.steps ?? []),
-              {
-                stepId: event.stepId,
-                agent: event.agent,
-                label: event.label,
-                status: "running",
-                toolCalls: [],
-              },
-            ],
-          }));
-          break;
-        case "step_end":
-          patchAssistant(id, (message) =>
-            changeStep(message.steps, event.stepId, (step) => ({ ...step, status: "done" })),
-          );
-          break;
-        case "tool_call":
-          patchAssistant(id, (message) =>
-            changeStep(message.steps, event.stepId, (step) => ({
-              ...step,
-              toolCalls: [
-                ...step.toolCalls,
-                { callId: event.callId, name: event.name, args: event.args, status: "running" },
-              ],
-            })),
-          );
-          break;
-        case "tool_result":
-          patchAssistant(id, (message) => {
-            const owner = message.steps?.find((step) =>
-              step.toolCalls.some((call) => call.callId === event.callId),
-            );
-            if (!owner) return {};
-            return changeStep(message.steps, owner.stepId, (step) => ({
-              ...step,
-              toolCalls: step.toolCalls.map((call): ToolCall =>
-                call.callId === event.callId
-                  ? { ...call, status: event.ok ? "success" : "failed", output: event.output }
-                  : call,
-              ),
-            }));
-          });
-          break;
-        case "token": {
-          const { stepId } = event;
-          if (stepId === undefined) {
-            patchAssistant(id, (message) => ({ text: message.text + event.text }));
-          } else {
-            patchAssistant(id, (message) =>
-              changeStep(message.steps, stepId, (step) => ({
-                ...step,
-                text: (step.text ?? "") + event.text,
-              })),
-            );
-          }
-          break;
-        }
-        case "done":
-          patchAssistant(id, (message) =>
-            event.reason === "aborted"
-              ? { status: "stopped", ...closeTrace(message) }
-              : { status: "done" },
-          );
-          break;
-        case "error":
-          patchAssistant(id, (message) => ({
-            status: "error",
-            errorMessage: event.message,
-            ...(event.retryable && { retryable: true }),
-            ...closeTrace(message),
-          }));
-          break;
-        default:
-          return assertNever(event);
-      }
+    function applyToAnswer(id: string, event: AgentEvent) {
+      updateAssistant(id, (message) => applyEvent(message, event));
     }
 
     function markStopped(id: string) {
-      patchAssistant(id, (message) => ({ status: "stopped", ...closeTrace(message) }));
+      updateAssistant(id, stopAnswer);
     }
 
     // One request. A failure is returned, not applied, so the caller can retry first.
@@ -257,7 +116,7 @@ export function createChatStore(
       try {
         const events = deps.streamChat(prompt, signal, {
           idempotencyKey: keys.get(id),
-          onRequestId: (requestId) => patchAssistant(id, () => ({ requestId })),
+          onRequestId: (requestId) => updateAssistant(id, (message) => ({ ...message, requestId })),
         });
         for await (const event of events) {
           if (isTerminalEvent(event)) finished = true;
@@ -266,7 +125,7 @@ export function createChatStore(
             continue;
           }
           if (event.type !== "start") progressed = true;
-          applyEvent(id, event);
+          applyToAnswer(id, event);
         }
         if (!finished) {
           if (signal.aborted) markStopped(id);
@@ -296,7 +155,7 @@ export function createChatStore(
 
           // Never retry on our own once the user has seen part of the answer.
           if (!failure.retryable || progressed || retries === MAX_AUTO_RETRIES) {
-            applyEvent(id, failure);
+            applyToAnswer(id, failure);
             return;
           }
 
@@ -306,7 +165,8 @@ export function createChatStore(
             markStopped(id);
             return;
           }
-          patchAssistant(id, (message) => ({
+          updateAssistant(id, (message) => ({
+            ...message,
             attempts: (message.attempts ?? 1) + 1,
             requestId: undefined,
           }));
