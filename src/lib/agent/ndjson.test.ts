@@ -49,6 +49,7 @@ describe("eventsToNdjsonStream", () => {
       type: "error",
       code: "internal",
       message: "Unexpected server error.",
+      retryable: true,
     });
     expect(text).not.toContain("secret details");
   });

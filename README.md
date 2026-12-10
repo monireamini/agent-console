@@ -86,6 +86,9 @@ Every response has an `X-Request-Id` header. A client may send an `Idempotency-K
 retries safe: a finished run is replayed (`Idempotency-Replayed: true`), a running one gets `409`,
 and the same key with another prompt gets `422`. The store is in memory, for one server only.
 
+To try the error handling, start a prompt with `/busy-once` (fails before the answer), `/crash-once`
+(fails during the answer) or `/fail` (a failure that cannot be retried).
+
 A `token` with a `stepId` belongs to that step, not to the answer: the reviewer agent sends its
 note this way. The reasons are in [ADR 0010](docs/adr/0010-reviewer-agent.md).
 

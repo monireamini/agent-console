@@ -17,6 +17,9 @@ Errors:
 - The `error` event gets an optional `retryable` boolean. A missing value means `false`. The server
   decides, because it knows why the run failed.
 - A JSON error response keeps `error` (the message) and can add `code` and `retryable`.
+- Codes in the stream: `agent_busy`, `agent_crashed`, `internal` (retryable) and `agent_refused`
+  (not). Codes in a JSON response: `request_in_progress` (retryable), `idempotency_key_reused` and
+  `invalid_idempotency_key` (not).
 - When there is no answer from the server about it (network failure, lost connection, `5xx`), the
   client treats the failure as retryable. A `4xx` is not retryable, except `409`.
 

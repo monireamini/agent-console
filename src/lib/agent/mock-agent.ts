@@ -1,5 +1,5 @@
 import { calculate, findExpression, type CalculatorResult } from "./calculator";
-import type { AgentEvent } from "./events";
+import type { AgentErrorEvent, AgentEvent } from "./events";
 
 export type AgentInput = { prompt: string };
 
@@ -9,7 +9,41 @@ export type MockAgentOptions = {
   runId?: string;
   failAfterTokens?: number;
   reviewer?: boolean;
+  // Turns on the failure commands. `failed` remembers which keys have already failed once.
+  failures?: { key: string | null; failed: Set<string> };
 };
+
+type Failure = {
+  once: boolean;
+  // null means right after `start`.
+  afterTokens: number | null;
+  error: AgentErrorEvent;
+};
+
+function failure(
+  once: boolean,
+  afterTokens: number | null,
+  code: string,
+  retryable: boolean,
+  message: string,
+): Failure {
+  return { once, afterTokens, error: { type: "error", code, message, retryable } };
+}
+
+const COMMANDS = new Map<string, Failure>([
+  ["/busy-once", failure(true, null, "agent_busy", true, "The agent is busy.")],
+  ["/crash-once", failure(true, 2, "agent_crashed", true, "The agent crashed.")],
+  ["/fail", failure(false, 2, "agent_refused", false, "The agent cannot answer this.")],
+]);
+
+function findFailure(prompt: string, failures: MockAgentOptions["failures"]): Failure | null {
+  if (!failures) return null;
+  const [command = ""] = prompt.split(/\s+/);
+  const found = COMMANDS.get(command);
+  if (!found) return null;
+  const alreadyFailed = found.once && failures.key !== null && failures.failed.has(failures.key);
+  return alreadyFailed ? null : found;
+}
 
 export function buildMockReply(prompt: string): string {
   return `You asked: "${prompt}". This is a mock agent, streaming its answer token by token.`;
@@ -53,9 +87,21 @@ export async function* runMockAgent(
     runId = crypto.randomUUID(),
     failAfterTokens,
     reviewer = false,
+    failures,
   } = options;
 
+  const planned = findFailure(input.prompt, failures);
+  function remember() {
+    if (planned?.once && failures && failures.key !== null) failures.failed.add(failures.key);
+  }
+
   yield { type: "start", runId };
+
+  if (planned && planned.afterTokens === null) {
+    remember();
+    yield planned.error;
+    return;
+  }
 
   let reply = buildMockReply(input.prompt);
   let review: string | null = null;
@@ -95,6 +141,11 @@ export async function* runMockAgent(
 
   let sent = 0;
   for (const text of tokenize(reply)) {
+    if (planned && sent === planned.afterTokens) {
+      remember();
+      yield planned.error;
+      return;
+    }
     if (sent === failAfterTokens) {
       yield { type: "error", code: "agent_failed", message: "The mock agent failed on purpose." };
       return;

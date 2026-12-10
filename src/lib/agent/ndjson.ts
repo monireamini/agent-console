@@ -27,6 +27,7 @@ export function eventsToNdjsonStream(
           type: "error",
           code: "internal",
           message: "Unexpected server error.",
+          retryable: true,
         };
         controller.enqueue(encoder.encode(encodeEvent(failure)));
         controller.close();

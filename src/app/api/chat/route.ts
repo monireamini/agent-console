@@ -12,6 +12,8 @@ import { assertNever } from "@/lib/assert-never";
 
 // In memory, so it works for one server process only (ADR 0011).
 const idempotency = createIdempotencyStore();
+// Used by the mock agent's `-once` commands.
+const failedOnce = new Set<string>();
 
 type ErrorBody = { error: string; code?: string; retryable?: boolean };
 
@@ -60,7 +62,8 @@ export async function POST(request: Request): Promise<Response> {
   }
 
   const { prompt } = parsed.value;
-  const run = () => runMockAgent({ prompt }, { signal: request.signal, reviewer: true });
+  const failures = { key, failed: failedOnce };
+  const run = () => runMockAgent({ prompt }, { signal: request.signal, reviewer: true, failures });
   if (key === null) return stream(run());
 
   const result = idempotency.begin(key, prompt);
