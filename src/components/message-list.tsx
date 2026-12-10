@@ -7,7 +7,13 @@ import { MessageItem } from "./message-item";
 // If the reader is within this distance of the bottom, new tokens keep the view pinned.
 const NEAR_BOTTOM_PX = 80;
 
-export function MessageList({ messages }: { messages: ChatMessage[] }) {
+type MessageListProps = {
+  messages: ChatMessage[];
+  retryableId?: string | null;
+  onRetry?: (messageId: string) => void;
+};
+
+export function MessageList({ messages, retryableId, onRetry }: MessageListProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const stickToBottom = useRef(true);
   const previousCount = useRef(0);
@@ -50,7 +56,11 @@ export function MessageList({ messages }: { messages: ChatMessage[] }) {
       className="min-h-0 flex-1 space-y-6 overflow-y-auto pr-2"
     >
       {messages.map((message) => (
-        <MessageItem key={message.id} message={message} />
+        <MessageItem
+          key={message.id}
+          message={message}
+          onRetry={onRetry && message.id === retryableId ? () => onRetry(message.id) : undefined}
+        />
       ))}
     </div>
   );

@@ -2,7 +2,7 @@ import type { AssistantMessage, ChatMessage } from "@/lib/chat/chat-store";
 import { ToolCallCard } from "./tool-call-card";
 
 // Presentational: it only turns one message into markup. No state, no store.
-export function MessageItem({ message }: { message: ChatMessage }) {
+export function MessageItem({ message, onRetry }: { message: ChatMessage; onRetry?: () => void }) {
   if (message.role === "user") {
     return (
       <article
@@ -14,12 +14,13 @@ export function MessageItem({ message }: { message: ChatMessage }) {
     );
   }
 
-  return <AssistantItem message={message} />;
+  return <AssistantItem message={message} onRetry={onRetry} />;
 }
 
 // The agent answer has no border or bubble: just text, tool-call cards when the agent used
 // tools, and a small status line when needed.
-function AssistantItem({ message }: { message: AssistantMessage }) {
+function AssistantItem({ message, onRetry }: { message: AssistantMessage; onRetry?: () => void }) {
+  const attempts = message.attempts ?? 1;
   const hasText = message.text !== "";
   const toolCalls = message.steps?.flatMap((step) => step.toolCalls) ?? [];
 
@@ -29,12 +30,31 @@ function AssistantItem({ message }: { message: AssistantMessage }) {
         <ToolCallCard key={call.callId} call={call} />
       ))}
       {hasText && <p className="whitespace-pre-wrap">{message.text}</p>}
-      {message.status === "streaming" && !hasText && <p className="text-muted">Thinking…</p>}
+      {message.status === "streaming" && !hasText && (
+        <p className="text-muted">{attempts > 1 ? "Retrying…" : "Thinking…"}</p>
+      )}
+      {message.status === "done" && attempts > 1 && (
+        <p className="text-sm text-muted">Answered on attempt {attempts}</p>
+      )}
       {message.status === "stopped" && <p className="text-sm text-muted">Stopped</p>}
       {message.status === "error" && (
-        <p role="alert" className="text-sm text-red-400">
-          {message.errorMessage ?? "Something went wrong."}
-        </p>
+        <div className="space-y-2">
+          <p role="alert" className="text-sm text-red-400">
+            {message.errorMessage ?? "Something went wrong."}
+          </p>
+          {message.requestId && (
+            <p className="font-mono text-xs text-muted">Request id: {message.requestId}</p>
+          )}
+          {onRetry && (
+            <button
+              type="button"
+              onClick={onRetry}
+              className="rounded-chip border border-line bg-chip px-3 py-1 text-sm text-ink hover:border-line-focus"
+            >
+              Retry
+            </button>
+          )}
+        </div>
       )}
     </article>
   );

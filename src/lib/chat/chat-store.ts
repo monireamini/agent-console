@@ -95,6 +95,11 @@ export function selectRetryableId(state: Pick<ChatState, "messages">): string | 
   return last?.role === "assistant" && last.status === "error" && last.retryable ? last.id : null;
 }
 
+export function selectLatestRequestId(state: Pick<ChatState, "messages">): string | null {
+  const last = state.messages.at(-1);
+  return last?.role === "assistant" ? (last.requestId ?? null) : null;
+}
+
 const NO_STEPS: TraceStep[] = [];
 
 export function selectLatestSteps(state: Pick<ChatState, "messages">): TraceStep[] {
