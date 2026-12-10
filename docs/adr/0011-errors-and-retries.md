@@ -25,7 +25,8 @@ Ids:
 - Every response of `/api/chat` has an `X-Request-Id` header. The server makes a new one for every
   HTTP request.
 - The client sends an `Idempotency-Key` header: one UUID for each user message, the same for all
-  retries of it. The header is optional.
+  retries of it. The header is optional. A key is 1 to 128 letters, digits, `-` or `_`; anything
+  else gets `400`.
 
 The rule for a key is: remember final results, forget temporary ones.
 

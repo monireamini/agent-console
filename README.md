@@ -82,6 +82,10 @@ reasons for this design are in [ADR 0007](docs/adr/0007-streaming-protocol.md) a
 An `error` event can carry `retryable: true`, which means the same request may be sent again. A
 missing value means `false`. The reasons are in [ADR 0011](docs/adr/0011-errors-and-retries.md).
 
+Every response has an `X-Request-Id` header. A client may send an `Idempotency-Key` header to make
+retries safe: a finished run is replayed (`Idempotency-Replayed: true`), a running one gets `409`,
+and the same key with another prompt gets `422`. The store is in memory, for one server only.
+
 A `token` with a `stepId` belongs to that step, not to the answer: the reviewer agent sends its
 note this way. The reasons are in [ADR 0010](docs/adr/0010-reviewer-agent.md).
 
