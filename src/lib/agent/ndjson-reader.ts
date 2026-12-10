@@ -31,10 +31,12 @@ export function parseAgentEvent(value: unknown): AgentEvent | null {
       return value.reason === "complete" || value.reason === "aborted"
         ? { type: "done", reason: value.reason }
         : null;
-    case "error":
-      return typeof value.code === "string" && typeof value.message === "string"
-        ? { type: "error", code: value.code, message: value.message }
-        : null;
+    case "error": {
+      const { code, message, retryable } = value;
+      if (typeof code !== "string" || typeof message !== "string") return null;
+      if (retryable === undefined) return { type: "error", code, message };
+      return typeof retryable === "boolean" ? { type: "error", code, message, retryable } : null;
+    }
     case "step_start":
       return typeof value.stepId === "string" &&
         isAgentName(value.agent) &&

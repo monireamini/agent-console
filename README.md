@@ -79,6 +79,9 @@ Events: `start`, `token`, `done` and `error`, plus `step_start`, `step_end`, `to
 Closing the connection stops the agent. Bad requests get a normal `400` JSON response. The
 reasons for this design are in [ADR 0007](docs/adr/0007-streaming-protocol.md) and [ADR 0009](docs/adr/0009-trace-events.md).
 
+An `error` event can carry `retryable: true`, which means the same request may be sent again. A
+missing value means `false`. The reasons are in [ADR 0011](docs/adr/0011-errors-and-retries.md).
+
 A `token` with a `stepId` belongs to that step, not to the answer: the reviewer agent sends its
 note this way. The reasons are in [ADR 0010](docs/adr/0010-reviewer-agent.md).
 

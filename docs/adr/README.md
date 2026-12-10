@@ -17,3 +17,4 @@ A decision is not rewritten. If it changes, a new ADR replaces it and the old on
 - [0008 State management: a Zustand store for the chat](0008-state-management.md)
 - [0009 Trace events: steps and tool calls](0009-trace-events.md)
 - [0010 Reviewer agent: tokens belong to a step](0010-reviewer-agent.md)
+- [0011 Errors, request ids and safe retries](0011-errors-and-retries.md)

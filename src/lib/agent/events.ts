@@ -8,7 +8,13 @@ export type AgentTokenEvent = { type: "token"; text: string; stepId?: string };
 
 export type AgentDoneEvent = { type: "done"; reason: "complete" | "aborted" };
 
-export type AgentErrorEvent = { type: "error"; code: string; message: string };
+export type AgentErrorEvent = {
+  type: "error";
+  code: string;
+  message: string;
+  // May the client try the same request again? A missing value means no.
+  retryable?: boolean;
+};
 
 export type AgentStepStartEvent = {
   type: "step_start";
