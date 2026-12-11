@@ -7,7 +7,6 @@ const NAV_LINKS = [
   { href: "/", label: "Home" },
   { href: "/about", label: "About" },
   { href: "/knowledge", label: "Knowledge" },
-  { href: "/chats/demo", label: "Chat demo" },
 ];
 
 // Home matches only "/". Any other link matches its own page and the pages below it.

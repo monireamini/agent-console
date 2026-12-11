@@ -1,13 +1,14 @@
 "use client";
 
-import type { ReactNode } from "react";
+import { useContext, type ReactNode } from "react";
+import { useStore } from "zustand";
 import {
   selectIsStreaming,
   selectLatestRequestId,
   selectLatestSteps,
   selectRetryableId,
-  useChatStore,
 } from "@/lib/chat/chat-store";
+import { ChatStoreContext } from "./chat-store-context";
 import { Composer } from "./composer";
 import { MessageList } from "./message-list";
 import { TraceTimeline } from "./trace-timeline";
@@ -15,14 +16,15 @@ import { TraceTimeline } from "./trace-timeline";
 // The only component that talks to the store. Each selector reads one small slice,
 // so this component re-renders only when that slice changes.
 export function ChatScreen({ footer }: { footer?: ReactNode }) {
-  const messages = useChatStore((state) => state.messages);
-  const isStreaming = useChatStore(selectIsStreaming);
-  const steps = useChatStore(selectLatestSteps);
-  const send = useChatStore((state) => state.send);
-  const stop = useChatStore((state) => state.stop);
-  const retry = useChatStore((state) => state.retry);
-  const retryableId = useChatStore(selectRetryableId);
-  const requestId = useChatStore(selectLatestRequestId);
+  const store = useContext(ChatStoreContext);
+  const messages = useStore(store, (state) => state.messages);
+  const isStreaming = useStore(store, selectIsStreaming);
+  const steps = useStore(store, selectLatestSteps);
+  const send = useStore(store, (state) => state.send);
+  const stop = useStore(store, (state) => state.stop);
+  const retry = useStore(store, (state) => state.retry);
+  const retryableId = useStore(store, selectRetryableId);
+  const requestId = useStore(store, selectLatestRequestId);
 
   return (
     <div className="flex h-full min-h-0 gap-6">

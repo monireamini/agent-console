@@ -2,6 +2,7 @@ import { create } from "zustand";
 import { streamChat as defaultStreamChat } from "@/lib/agent/chat-client";
 import { ChatRequestError } from "@/lib/agent/chat-error";
 import { isTerminalEvent, type AgentErrorEvent, type AgentEvent } from "@/lib/agent/events";
+import type { Exchange } from "@/lib/conversations/conversation-repository";
 import { applyEvent, stopAnswer, type Answer, type TraceStep } from "./answer";
 
 export type { AssistantStatus, StepStatus, ToolCall, ToolCallStatus, TraceStep } from "./answer";
@@ -27,6 +28,17 @@ export type ChatState = {
   retry: (messageId: string) => Promise<void>;
   stop: () => void;
 };
+
+// A saved conversation, as much of it as the store needs.
+export type SavedChat = { id: string; exchanges: Exchange[] };
+
+// The answer's id is the exchange id, so a retry replaces that exchange on the server.
+function toMessages(exchanges: Exchange[]): ChatMessage[] {
+  return exchanges.flatMap(({ id, prompt, answer }): ChatMessage[] => [
+    { id: `${id}:user`, role: "user", text: prompt },
+    { ...answer, id, role: "assistant" },
+  ]);
+}
 
 export type ChatStoreDeps = {
   streamChat: typeof defaultStreamChat;
@@ -77,10 +89,11 @@ export function selectLatestSteps(state: Pick<ChatState, "messages">): TraceStep
 
 export function createChatStore(
   deps: ChatStoreDeps = { streamChat: defaultStreamChat, createId: () => crypto.randomUUID() },
+  saved?: SavedChat,
 ) {
   let controller: AbortController | null = null;
   // One key per answer. Nothing renders it, so it is not part of the state.
-  const keys = new Map<string, string>();
+  const keys = new Map<string, string>(saved?.exchanges.map(({ id }) => [id, id]));
   const createKey = deps.createKey ?? (() => crypto.randomUUID());
   const sleep = deps.sleep ?? wait;
   const random = deps.random ?? Math.random;
@@ -181,8 +194,9 @@ export function createChatStore(
     }
 
     return {
-      messages: [],
-      conversationId: null,
+      // Part of the initial state, so the server render shows the history too.
+      messages: toMessages(saved?.exchanges ?? []),
+      conversationId: saved?.id ?? null,
 
       send: async (prompt) => {
         const text = prompt.trim();
