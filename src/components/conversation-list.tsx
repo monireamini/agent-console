@@ -28,7 +28,8 @@ export function ConversationList({ conversations, isError, onRetry }: Conversati
     );
   }
 
-  if (conversations.length === 0) return <p className="px-2 text-xs text-muted">No conversations yet.</p>;
+  if (conversations.length === 0)
+    return <p className="px-2 text-xs text-muted">No conversations yet.</p>;
 
   return (
     <ul className="space-y-1">
