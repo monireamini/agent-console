@@ -9,6 +9,8 @@ import {
 import { runMockAgent } from "@/lib/agent/mock-agent";
 import { eventsToNdjsonStream } from "@/lib/agent/ndjson";
 import { assertNever } from "@/lib/assert-never";
+import { conversations } from "@/lib/conversations/conversation-repository";
+import { toExchange } from "@/lib/conversations/exchange";
 
 // In memory, so it works for one server process only (ADR 0011).
 const idempotency = createIdempotencyStore();
@@ -61,12 +63,29 @@ export async function POST(request: Request): Promise<Response> {
     });
   }
 
-  const { prompt } = parsed.value;
+  const { prompt, conversationId } = parsed.value;
+  if (conversationId && !conversations.get(conversationId)) {
+    return fail(404, {
+      error: "Conversation not found.",
+      code: "conversation_not_found",
+      retryable: false,
+    });
+  }
+
   const failures = { key, failed: failedOnce };
-  const run = () => runMockAgent({ prompt }, { signal: request.signal, reviewer: true, failures });
+  const run = () => {
+    const events = runMockAgent({ prompt }, { signal: request.signal, reviewer: true, failures });
+    if (!conversationId) return events;
+    // Saved when the run ends. The same key gives the same id, so a retry replaces it.
+    return recordRun(events, (seen) => {
+      conversations.saveExchange(conversationId, toExchange(key ?? requestId, prompt, seen));
+    });
+  };
   if (key === null) return stream(run());
 
-  const result = idempotency.begin(key, prompt);
+  // A key belongs to one prompt in one conversation.
+  const fingerprint = JSON.stringify([conversationId ?? null, prompt]);
+  const result = idempotency.begin(key, fingerprint);
   switch (result.kind) {
     case "run":
       return stream(recordRun(run(), (events) => idempotency.finish(key, events)));

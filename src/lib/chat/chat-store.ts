@@ -21,6 +21,8 @@ export type ChatMessage = UserMessage | AssistantMessage;
 
 export type ChatState = {
   messages: ChatMessage[];
+  // The saved conversation on screen. Null means nothing is saved.
+  conversationId: string | null;
   send: (prompt: string) => Promise<void>;
   retry: (messageId: string) => Promise<void>;
   stop: () => void;
@@ -102,6 +104,7 @@ export function createChatStore(
 
     // One request. A failure is returned, not applied, so the caller can retry first.
     async function attempt(id: string, prompt: string, signal: AbortSignal) {
+      const { conversationId } = get();
       let failure: AgentErrorEvent | null = null;
       let finished = false;
       // True once something arrived that the user can see.
@@ -116,6 +119,7 @@ export function createChatStore(
       try {
         const events = deps.streamChat(prompt, signal, {
           idempotencyKey: keys.get(id),
+          ...(conversationId && { conversationId }),
           onRequestId: (requestId) => updateAssistant(id, (message) => ({ ...message, requestId })),
         });
         for await (const event of events) {
@@ -178,6 +182,7 @@ export function createChatStore(
 
     return {
       messages: [],
+      conversationId: null,
 
       send: async (prompt) => {
         const text = prompt.trim();

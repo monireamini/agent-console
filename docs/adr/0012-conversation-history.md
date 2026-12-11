@@ -40,6 +40,9 @@ Saving:
   ends. Without the field, nothing is saved.
 - The exchange id is the idempotency key (or the request id if there is no key). Saving the same id
   again replaces the exchange, so a retry never adds a duplicate.
+- An unknown `conversationId` gets `404`. The same key in another conversation gets `422`.
+- A replay saves nothing. A run without a final event is saved as stopped, also when the agent code
+  throws.
 
 ## Consequences
 

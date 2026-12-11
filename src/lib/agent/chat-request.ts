@@ -1,6 +1,6 @@
 export const MAX_PROMPT_LENGTH = 4000;
 
-export type ChatRequest = { prompt: string };
+export type ChatRequest = { prompt: string; conversationId?: string };
 
 export type ParseChatRequestResult =
   { ok: true; value: ChatRequest } | { ok: false; error: string };
@@ -23,5 +23,13 @@ export function parseChatRequest(body: unknown): ParseChatRequestResult {
     return { ok: false, error: `prompt must be at most ${MAX_PROMPT_LENGTH} characters.` };
   }
 
-  return { ok: true, value: { prompt: trimmed } };
+  const conversationId = "conversationId" in body ? body.conversationId : undefined;
+  if (
+    conversationId !== undefined &&
+    (typeof conversationId !== "string" || conversationId === "")
+  ) {
+    return { ok: false, error: "conversationId must be a non-empty string." };
+  }
+
+  return { ok: true, value: { prompt: trimmed, ...(conversationId && { conversationId }) } };
 }

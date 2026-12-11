@@ -4,6 +4,8 @@ import { readEvents, StreamProtocolError } from "./ndjson-reader";
 
 export type StreamChatOptions = {
   idempotencyKey?: string;
+  // The server saves the exchange in this conversation.
+  conversationId?: string;
   onRequestId?: (requestId: string) => void;
 };
 
@@ -20,7 +22,7 @@ export async function* streamChat(
   signal?: AbortSignal,
   options: StreamChatOptions = {},
 ): AsyncGenerator<AgentEvent, void, void> {
-  const { idempotencyKey, onRequestId } = options;
+  const { idempotencyKey, conversationId, onRequestId } = options;
   let response: Response;
   try {
     response = await fetch("/api/chat", {
@@ -29,7 +31,7 @@ export async function* streamChat(
         "Content-Type": "application/json",
         ...(idempotencyKey && { "Idempotency-Key": idempotencyKey }),
       },
-      body: JSON.stringify({ prompt }),
+      body: JSON.stringify({ prompt, conversationId }),
       signal,
     });
   } catch (caught) {
