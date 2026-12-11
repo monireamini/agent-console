@@ -28,7 +28,7 @@ export function RenderBadge({ mode, renderedAt }: RenderBadgeProps) {
   return (
     <aside
       aria-label="Rendering info"
-      className="max-w-prose rounded-chip bg-chip px-3 py-2 text-sm"
+      className="w-full max-w-3xl rounded-chip bg-chip px-3 py-2 text-xs"
     >
       <p>
         <span className="font-medium">{label}</span>

@@ -14,9 +14,9 @@ export function ConversationSidebar() {
   return (
     <nav
       aria-label="Conversations"
-      className="hidden w-56 shrink-0 overflow-y-auto text-sm lg:block"
+      className="hidden min-h-0 flex-1 overflow-y-auto text-sm md:block"
     >
-      <h2 className="mb-2 px-2 font-medium">Conversations</h2>
+      <h2 className="mb-1 px-2 text-xs text-muted">Conversations</h2>
       <ConversationList conversations={data} isError={isError} onRetry={() => void refetch()} />
     </nav>
   );

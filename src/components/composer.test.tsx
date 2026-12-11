@@ -1,5 +1,5 @@
 import type { ComponentProps } from "react";
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { Composer } from "./composer";
 
@@ -34,12 +34,24 @@ describe("Composer", () => {
     expect(box).toHaveValue("");
   });
 
-  it("shows how many characters were typed", async () => {
-    const { user, box } = setup();
+  it("shows the character count only near the limit", () => {
+    const { box } = setup();
 
-    await user.type(box, "hello");
+    fireEvent.change(box, { target: { value: "hello" } });
+    expect(screen.queryByText(/\/ 4000/)).not.toBeInTheDocument();
 
-    expect(screen.getByText("5 characters")).toBeInTheDocument();
+    fireEvent.change(box, { target: { value: "a".repeat(3500) } });
+    expect(screen.getByText("3500 / 4000")).toBeInTheDocument();
+  });
+
+  it("makes the box as tall as its text", () => {
+    const { box } = setup();
+    // jsdom has no layout, so the content height is faked.
+    Object.defineProperty(box, "scrollHeight", { configurable: true, value: 72 });
+
+    fireEvent.change(box, { target: { value: "one\ntwo\nthree" } });
+
+    expect(box.style.height).toBe("72px");
   });
 
   it("sends on Enter", async () => {

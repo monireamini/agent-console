@@ -22,7 +22,7 @@ export function NavLinks() {
   const pathname = usePathname();
 
   return (
-    <nav aria-label="Main" className="mx-auto flex max-w-5xl gap-4 px-4 pt-6 text-sm">
+    <nav aria-label="Main" className="flex flex-wrap gap-1 text-sm md:flex-col">
       {NAV_LINKS.map((link) => {
         const active = isActive(pathname, link.href);
 
@@ -31,7 +31,9 @@ export function NavLinks() {
             key={link.href}
             href={link.href}
             aria-current={active ? "page" : undefined}
-            className={active ? "text-ink" : "text-muted hover:text-ink"}
+            className={`rounded-chip px-2 py-1 ${
+              active ? "bg-chip text-ink" : "text-muted hover:text-ink"
+            }`}
           >
             {link.label}
           </Link>
