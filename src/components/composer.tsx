@@ -6,6 +6,9 @@ import { MAX_PROMPT_LENGTH } from "@/lib/agent/chat-request";
 // The count stays hidden until the limit is close.
 const SHOW_COUNT_FROM = MAX_PROMPT_LENGTH - 500;
 
+// Icons are decoration: the button's aria-label is its name.
+const ICON_BUTTON = "grid size-8 shrink-0 place-items-center rounded-chip text-ink hover:bg-chip";
+
 type ComposerProps = {
   isStreaming: boolean;
   onSend: (prompt: string) => void;
@@ -67,22 +70,38 @@ export function Composer({ isStreaming, onSend, onStop }: ComposerProps) {
         <button
           key="stop"
           type="button"
+          aria-label="Stop"
           onClick={(event) => {
             event.preventDefault();
             onStop();
           }}
-          className="rounded-chip bg-chip px-3 py-1 font-medium text-ink"
+          className={ICON_BUTTON}
         >
-          Stop
+          <svg aria-hidden="true" viewBox="0 0 24 24" className="size-5" fill="currentColor">
+            <rect x="5" y="5" width="14" height="14" rx="3" />
+          </svg>
         </button>
       ) : (
         <button
           key="send"
           type="submit"
+          aria-label="Send"
           disabled={isEmpty}
-          className="rounded-chip bg-ink px-3 py-1 font-medium text-canvas disabled:opacity-40"
+          className={`${ICON_BUTTON} disabled:opacity-40`}
         >
-          Send
+          <svg
+            aria-hidden="true"
+            viewBox="0 0 24 24"
+            className="size-5"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          >
+            <path d="M20 5v6a3 3 0 0 1-3 3H5" />
+            <path d="m9 10-4 4 4 4" />
+          </svg>
         </button>
       )}
     </form>

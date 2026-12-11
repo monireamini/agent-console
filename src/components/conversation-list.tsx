@@ -13,13 +13,13 @@ export function ConversationList({ conversations, isError, onRetry }: Conversati
   if (!conversations) {
     if (!isError) {
       return (
-        <p role="status" className="text-muted">
+        <p role="status" className="px-2 text-xs text-muted">
           Loading conversations…
         </p>
       );
     }
     return (
-      <div role="alert" className="text-muted">
+      <div role="alert" className="px-2 text-xs text-muted">
         <p>Could not load conversations.</p>
         <button type="button" onClick={onRetry} className="mt-2 rounded-chip bg-chip px-3 py-1">
           Try again
@@ -28,7 +28,7 @@ export function ConversationList({ conversations, isError, onRetry }: Conversati
     );
   }
 
-  if (conversations.length === 0) return <p className="text-muted">No conversations yet.</p>;
+  if (conversations.length === 0) return <p className="px-2 text-xs text-muted">No conversations yet.</p>;
 
   return (
     <ul className="space-y-1">
