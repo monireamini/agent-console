@@ -1,6 +1,6 @@
 # 0006. Rendering mode per route
 
-- Status: Accepted
+- Status: Accepted, updated in Phase 5 (see the end)
 - Date: 2026-12-06
 
 ## Context
@@ -23,3 +23,9 @@ the request. The project should also show these differences clearly.
   old page while Next re-renders in the background.
 - Dynamic pages cost server time on every request.
 - Use `yarn build && yarn start` to see real behavior. In `yarn dev` every page renders every time.
+
+## Update (Phase 5)
+
+`/chats/[id]` now reads the saved conversation on the server and sends it to the browser inside the
+HTML ([ADR 0012](0012-conversation-history.md)). The Suspense demo with the slow trace was removed.
+The other routes are unchanged.

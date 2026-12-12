@@ -1,6 +1,6 @@
 # 0008. State management: a Zustand store for the chat
 
-- Status: Accepted
+- Status: Accepted, updated in Phase 5 (see the end)
 - Date: 2026-12-07
 
 ## Context
@@ -48,3 +48,12 @@ request and pass it down with a Context provider.
   of messages by chat id.
 - Phase 3 adds new event types and steps. The reducer-like `applyEvent` function in the store is
   where they will be handled.
+
+## Update (Phase 5)
+
+The case in "Why a module-level singleton is safe here" came true: a conversation page now hydrates
+state on the server. Each opened conversation gets its own store from `createChatStore(deps, saved)`,
+passed down with `ChatStoreContext`. The saved history is part of the store's initial state,
+because the server render uses that state. The home page keeps the shared `useChatStore`, a scratch
+chat that is never saved. Server data goes to TanStack Query, as planned
+([ADR 0012](0012-conversation-history.md)).
