@@ -1,6 +1,6 @@
 // How one answer changes when an agent event arrives. Pure functions, no store and no React,
 // so the browser (live chat) and the server (saved history) can share them.
-import type { AgentEvent, AgentName, ToolArgs } from "@/lib/agent/events";
+import type { AgentEvent, AgentName, Source, ToolArgs } from "@/lib/agent/events";
 import { assertNever } from "@/lib/assert-never";
 
 export type AssistantStatus = "streaming" | "done" | "stopped" | "error";
@@ -13,6 +13,7 @@ export type ToolCall = {
   args: ToolArgs;
   status: ToolCallStatus;
   output?: string;
+  sources?: Source[];
 };
 
 export type StepStatus = "running" | "done" | "stopped";
@@ -104,7 +105,12 @@ export function applyEvent<T extends Answer>(answer: T, event: AgentEvent): T {
         ...step,
         toolCalls: step.toolCalls.map((call): ToolCall =>
           call.callId === event.callId
-            ? { ...call, status: event.ok ? "success" : "failed", output: event.output }
+            ? {
+                ...call,
+                status: event.ok ? "success" : "failed",
+                output: event.output,
+                ...(event.sources && { sources: event.sources }),
+              }
             : call,
         ),
       }));

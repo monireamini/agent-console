@@ -108,3 +108,24 @@ describe("parseAgentEvent", () => {
     }
   });
 });
+
+describe("parseAgentEvent with sources", () => {
+  const result = { type: "tool_result", callId: "c1", ok: true, output: "1 source" };
+  const source = { id: "a#b", title: "A", snippet: "text", score: 1.5 };
+
+  it("keeps the sources and drops unknown fields", () => {
+    const event = parseAgentEvent({ ...result, sources: [{ ...source, extra: true }] });
+
+    expect(event).toStrictEqual({ ...result, sources: [source] });
+  });
+
+  it("adds no sources key when there are none", () => {
+    expect(parseAgentEvent(result)).toStrictEqual(result);
+  });
+
+  it("rejects a wrong sources shape", () => {
+    for (const sources of ["a", [null], [{ ...source, score: "high" }], [source, {}]]) {
+      expect(parseAgentEvent({ ...result, sources })).toBeNull();
+    }
+  });
+});

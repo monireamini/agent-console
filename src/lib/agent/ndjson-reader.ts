@@ -1,4 +1,4 @@
-import { isKnownEventType, type AgentEvent, type AgentName } from "./events";
+import { isKnownEventType, type AgentEvent, type AgentName, type Source } from "./events";
 
 export class StreamProtocolError extends Error {
   constructor(message: string) {
@@ -13,6 +13,24 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 
 function isAgentName(value: unknown): value is AgentName {
   return value === "worker" || value === "reviewer";
+}
+
+function parseSource(value: unknown): Source | null {
+  if (!isRecord(value)) return null;
+  const { id, title, snippet, score } = value;
+  return typeof id === "string" &&
+    typeof title === "string" &&
+    typeof snippet === "string" &&
+    typeof score === "number"
+    ? { id, title, snippet, score }
+    : null;
+}
+
+// One bad source makes the whole list bad.
+function parseSources(value: unknown): Source[] | null {
+  if (!Array.isArray(value)) return null;
+  const sources = value.map(parseSource);
+  return sources.every((source) => source !== null) ? sources : null;
 }
 
 export function parseAgentEvent(value: unknown): AgentEvent | null {
@@ -58,12 +76,15 @@ export function parseAgentEvent(value: unknown): AgentEvent | null {
             args: value.args,
           }
         : null;
-    case "tool_result":
-      return typeof value.callId === "string" &&
-        typeof value.ok === "boolean" &&
-        typeof value.output === "string"
-        ? { type: "tool_result", callId: value.callId, ok: value.ok, output: value.output }
-        : null;
+    case "tool_result": {
+      const { callId, ok, output } = value;
+      if (typeof callId !== "string" || typeof ok !== "boolean" || typeof output !== "string") {
+        return null;
+      }
+      if (value.sources === undefined) return { type: "tool_result", callId, ok, output };
+      const sources = parseSources(value.sources);
+      return sources ? { type: "tool_result", callId, ok, output, sources } : null;
+    }
     default:
       return null;
   }

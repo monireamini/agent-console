@@ -2,6 +2,9 @@ export type AgentName = "worker" | "reviewer";
 
 export type ToolArgs = Record<string, unknown>;
 
+// One document chunk an answer relies on. The first source of a result is cited as [1].
+export type Source = { id: string; title: string; snippet: string; score: number };
+
 export type AgentStartEvent = { type: "start"; runId: string };
 
 export type AgentTokenEvent = { type: "token"; text: string; stepId?: string };
@@ -38,6 +41,8 @@ export type AgentToolResultEvent = {
   callId: string;
   ok: boolean;
   output: string;
+  // Only set by tools that search documents.
+  sources?: Source[];
 };
 
 export type AgentEvent =
