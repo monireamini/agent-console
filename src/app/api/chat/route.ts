@@ -11,6 +11,7 @@ import { eventsToNdjsonStream } from "@/lib/agent/ndjson";
 import { assertNever } from "@/lib/assert-never";
 import { conversations } from "@/lib/conversations/conversation-repository";
 import { toExchange } from "@/lib/conversations/exchange";
+import { knowledgeRetriever } from "@/lib/rag/knowledge-retriever";
 
 // In memory, so it works for one server process only (ADR 0011).
 const idempotency = createIdempotencyStore();
@@ -74,7 +75,10 @@ export async function POST(request: Request): Promise<Response> {
 
   const failures = { key, failed: failedOnce };
   const run = () => {
-    const events = runMockAgent({ prompt }, { signal: request.signal, reviewer: true, failures });
+    const events = runMockAgent(
+      { prompt },
+      { signal: request.signal, reviewer: true, retriever: knowledgeRetriever, failures },
+    );
     if (!conversationId) return events;
     // Saved when the run ends. The same key gives the same id, so a retry replaces it.
     return recordRun(events, (seen) => {

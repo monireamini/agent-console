@@ -1,5 +1,7 @@
+import type { Retriever } from "../rag/retriever";
 import { calculate, findExpression, type CalculatorResult } from "./calculator";
 import type { AgentErrorEvent, AgentEvent } from "./events";
+import { searchDocs } from "./search-docs";
 
 export type AgentInput = { prompt: string };
 
@@ -9,6 +11,8 @@ export type MockAgentOptions = {
   runId?: string;
   failAfterTokens?: number;
   reviewer?: boolean;
+  // Turns on document search for prompts without a calculation.
+  retriever?: Retriever;
   // Turns on the failure commands. `failed` remembers which keys have already failed once.
   failures?: { key: string | null; failed: Set<string> };
 };
@@ -87,6 +91,7 @@ export async function* runMockAgent(
     runId = crypto.randomUUID(),
     failAfterTokens,
     reviewer = false,
+    retriever,
     failures,
   } = options;
 
@@ -137,6 +142,45 @@ export async function* runMockAgent(
       ? `The answer is ${result.output}.`
       : `I could not calculate that: ${result.output}`;
     if (reviewer) review = buildMockReview(expression, result);
+  } else if (retriever) {
+    await sleep(delayMs, signal);
+    if (signal?.aborted) {
+      yield { type: "done", reason: "aborted" };
+      return;
+    }
+
+    yield {
+      type: "step_start",
+      stepId: "step-1",
+      agent: "worker",
+      label: "Searching the documents",
+    };
+    yield {
+      type: "tool_call",
+      callId: "call-1",
+      stepId: "step-1",
+      name: "search_docs",
+      args: { query: input.prompt },
+    };
+
+    await sleep(delayMs, signal);
+    const found = signal?.aborted ? null : await searchDocs(retriever, input.prompt);
+    // The user can also stop while the search is running.
+    if (!found || signal?.aborted) {
+      yield { type: "step_end", stepId: "step-1" };
+      yield { type: "done", reason: "aborted" };
+      return;
+    }
+
+    yield {
+      type: "tool_result",
+      callId: "call-1",
+      ok: found.ok,
+      output: found.output,
+      ...(found.sources && { sources: found.sources }),
+    };
+    yield { type: "step_end", stepId: "step-1" };
+    reply = found.reply ?? reply;
   }
 
   let sent = 0;
