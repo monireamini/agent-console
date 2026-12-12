@@ -2,12 +2,7 @@
  * @jest-environment node
  */
 import type { AgentEvent } from "@/lib/agent/events";
-import {
-  createChatStore,
-  selectLatestSteps,
-  type AssistantMessage,
-  type ChatStoreDeps,
-} from "./chat-store";
+import { createChatStore, type AssistantMessage, type ChatStoreDeps } from "./chat-store";
 
 function createTestStore(streamChat: ChatStoreDeps["streamChat"]) {
   let count = 0;
@@ -226,20 +221,5 @@ describe("chat store: trace", () => {
     expect(lastAssistant(store).status).toBe("stopped");
     expect(lastAssistant(store).steps?.[0]?.status).toBe("stopped");
     expect(lastAssistant(store).steps?.[0]?.toolCalls[0]?.status).toBe("stopped");
-  });
-});
-
-describe("selectLatestSteps", () => {
-  it("returns the steps of the last assistant message", async () => {
-    const store = createTestStore(fromList([start, stepStart, stepEnd, complete]));
-
-    await store.getState().send("hi");
-
-    expect(selectLatestSteps(store.getState())).toBe(lastAssistant(store).steps);
-  });
-
-  it("returns the same empty array every time when there are no steps", () => {
-    expect(selectLatestSteps({ messages: [] })).toEqual([]);
-    expect(selectLatestSteps({ messages: [] })).toBe(selectLatestSteps({ messages: [] }));
   });
 });

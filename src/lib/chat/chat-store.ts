@@ -3,7 +3,7 @@ import { streamChat as defaultStreamChat } from "@/lib/agent/chat-client";
 import { ChatRequestError } from "@/lib/agent/chat-error";
 import { isTerminalEvent, type AgentErrorEvent, type AgentEvent } from "@/lib/agent/events";
 import type { Exchange } from "@/lib/conversations/conversation-repository";
-import { applyEvent, stopAnswer, type Answer, type TraceStep } from "./answer";
+import { applyEvent, stopAnswer, type Answer } from "./answer";
 
 export type { AssistantStatus, StepStatus, ToolCall, ToolCallStatus, TraceStep } from "./answer";
 
@@ -73,18 +73,6 @@ export function selectIsStreaming(state: Pick<ChatState, "messages">): boolean {
 export function selectRetryableId(state: Pick<ChatState, "messages">): string | null {
   const last = state.messages.at(-1);
   return last?.role === "assistant" && last.status === "error" && last.retryable ? last.id : null;
-}
-
-export function selectLatestRequestId(state: Pick<ChatState, "messages">): string | null {
-  const last = state.messages.at(-1);
-  return last?.role === "assistant" ? (last.requestId ?? null) : null;
-}
-
-const NO_STEPS: TraceStep[] = [];
-
-export function selectLatestSteps(state: Pick<ChatState, "messages">): TraceStep[] {
-  const last = state.messages.at(-1);
-  return last?.role === "assistant" ? (last.steps ?? NO_STEPS) : NO_STEPS;
 }
 
 export function createChatStore(
