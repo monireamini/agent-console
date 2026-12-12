@@ -19,3 +19,4 @@ A decision is not rewritten. If it changes, a new ADR replaces it and the old on
 - [0010 Reviewer agent: tokens belong to a step](0010-reviewer-agent.md)
 - [0011 Errors, request ids and safe retries](0011-errors-and-retries.md)
 - [0012 Conversation history and server state](0012-conversation-history.md)
+- [0013 Retrieval: keyword search over local documents](0013-retrieval.md)
