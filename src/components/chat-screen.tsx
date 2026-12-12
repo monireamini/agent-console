@@ -25,6 +25,7 @@ export function ChatScreen({ footer }: { footer?: ReactNode }) {
   const retry = useStore(store, (state) => state.retry);
   const retryableId = useStore(store, selectRetryableId);
   const requestId = useStore(store, selectLatestRequestId);
+  const conversationId = useStore(store, (state) => state.conversationId);
 
   return (
     <div className="flex h-full min-h-0 gap-6">
@@ -34,6 +35,7 @@ export function ChatScreen({ footer }: { footer?: ReactNode }) {
       >
         <MessageList
           messages={messages}
+          saved={conversationId !== null}
           retryableId={retryableId}
           onRetry={(messageId) => void retry(messageId)}
         />

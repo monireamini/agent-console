@@ -6,9 +6,18 @@ type ConversationListProps = {
   conversations?: ConversationSummary[];
   isError: boolean;
   onRetry: () => void;
+  onDelete: (id: string) => void;
+  // The conversation that is open, if any.
+  activeId?: string;
 };
 
-export function ConversationList({ conversations, isError, onRetry }: ConversationListProps) {
+export function ConversationList({
+  conversations,
+  isError,
+  onRetry,
+  onDelete,
+  activeId,
+}: ConversationListProps) {
   // Data comes first: an old list is more useful than an error from a later refresh.
   if (!conversations) {
     if (!isError) {
@@ -34,13 +43,38 @@ export function ConversationList({ conversations, isError, onRetry }: Conversati
   return (
     <ul className="space-y-1">
       {conversations.map(({ id, title }) => (
-        <li key={id}>
+        <li key={id} className="group relative">
           <Link
             href={`/chats/${id}`}
-            className="block truncate rounded-chip px-2 py-1 hover:bg-chip"
+            aria-current={id === activeId ? "page" : undefined}
+            className={`block truncate rounded-chip py-1 pr-8 pl-2 hover:bg-chip ${
+              id === activeId ? "bg-chip text-ink" : ""
+            }`}
           >
             {title}
           </Link>
+          {/* Shown on hover or keyboard focus. Opacity, not display, keeps it focusable. */}
+          <button
+            type="button"
+            aria-label={`Delete ${title}`}
+            onClick={() => onDelete(id)}
+            className="absolute top-1/2 right-1 -translate-y-1/2 rounded-chip p-1 text-muted opacity-0 group-focus-within:opacity-100 group-hover:opacity-100 hover:text-ink"
+          >
+            <svg
+              aria-hidden="true"
+              viewBox="0 0 24 24"
+              className="size-4"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            >
+              <path d="M3 6h18" />
+              <path d="M8 6V4h8v2" />
+              <path d="M6 6l1 14h10l1-14" />
+            </svg>
+          </button>
         </li>
       ))}
     </ul>

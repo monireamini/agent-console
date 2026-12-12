@@ -16,9 +16,13 @@ Ownership:
 - Zustand owns the live chat: the messages on screen, streaming, stop and retry
   ([ADR 0008](0008-state-management.md)).
 - Opening a conversation copies the saved data into the store once. The server prefetches it, so
-  the store becomes one instance per request, behind a provider.
+  each opened conversation gets its own store, behind a provider. The page `/` keeps the shared
+  store: it is a scratch chat that is not saved.
 - Query keys are `["conversations"]` and `["conversations", id]`. `staleTime` is 30 seconds. Both
   are invalidated when an answer ends. Delete is optimistic and rolls back on failure.
+- New chat waits for the server, because the server makes the id, then opens the conversation.
+- Deleting something that is already gone (`404`) counts as done. Deleting the open conversation
+  leads back to `/`.
 
 Data:
 
