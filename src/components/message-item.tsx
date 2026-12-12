@@ -1,4 +1,5 @@
 import type { AssistantMessage, ChatMessage } from "@/lib/chat/chat-store";
+import { CitedAnswer } from "./cited-answer";
 import { ToolCallCard } from "./tool-call-card";
 
 // Presentational: it only turns one message into markup. No state, no store.
@@ -23,13 +24,14 @@ function AssistantItem({ message, onRetry }: { message: AssistantMessage; onRetr
   const attempts = message.attempts ?? 1;
   const hasText = message.text !== "";
   const toolCalls = message.steps?.flatMap((step) => step.toolCalls) ?? [];
+  const sources = toolCalls.flatMap((call) => call.sources ?? []);
 
   return (
     <article aria-label="Agent" className="space-y-2 text-ink">
       {toolCalls.map((call) => (
         <ToolCallCard key={call.callId} call={call} />
       ))}
-      {hasText && <p className="whitespace-pre-wrap">{message.text}</p>}
+      {hasText && <CitedAnswer text={message.text} sources={sources} />}
       {message.status === "streaming" && !hasText && (
         <p className="text-muted">{attempts > 1 ? "Retrying…" : "Thinking…"}</p>
       )}
