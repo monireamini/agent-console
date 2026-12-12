@@ -13,20 +13,21 @@ This is a learning and showcase project, not a production system.
 
 ## Status
 
-Phases 0 (foundation), 1 (streaming), 2 (chat UI), 3 (tools and trace), 4 (errors and retries) and 5 (conversation history) are done. The server streams the answer of a mock agent as
+Phases 0 (foundation), 1 (streaming), 2 (chat UI), 3 (tools and trace), 4 (errors and retries), 5 (conversation history) and 6 (RAG with sources) are done. The server streams the answer of a mock agent as
 NDJSON, and the home page is a chat screen with a Zustand store, a Stop button and auto-scroll.
 The agent can use a calculator tool, and a reviewer agent checks the answer. Tool calls appear as
 cards in the answer, and the trace column shows the steps. A failed answer shows its request id, and
 a retryable failure is retried or gets a Retry button. Conversations are saved on the server and
 listed in a sidebar, where they can be opened, created and deleted. The home page is a scratch chat
-that is not saved. The next phase adds a small RAG tool with sources.
+that is not saved. The agent searches a few local documents and cites what it used. The next phase
+adds a local model with Ollama.
 
 1. Streaming `POST /api/chat` with a mock agent (done)
 2. Chat UI, Zustand state and a stop button (done)
 3. Tool cards, trace and a reviewer agent (done)
 4. Error and retry states, request ids, idempotency keys (done)
 5. Chat history with TanStack Query (done)
-6. RAG `search_docs` tool with sources
+6. RAG `search_docs` tool with sources (done)
 7. A local model with Ollama
 8. End-to-end tests with Playwright
 9. Docker, Kubernetes (kind) and architecture notes
@@ -107,6 +108,10 @@ unknown id gets `404`.
 A `token` with a `stepId` belongs to that step, not to the answer: the reviewer agent sends its
 note this way. The reasons are in [ADR 0010](docs/adr/0010-reviewer-agent.md).
 
+For a prompt without a calculation, the agent searches the documents in `knowledge/` (BM25 keyword
+search). The `tool_result` then carries `sources`, and `[1]` in the answer means the first one. The
+reasons and limits are in [ADR 0013](docs/adr/0013-retrieval.md).
+
 ## Conversations API
 
 | Request                          | Answer                                    |
@@ -134,7 +139,7 @@ Every page shows how it was rendered and when. Compare the time with the mode.
 | ------------- | ------------------------------ | --------------------------------------------------------- |
 | `/`           | static + client island         | time is the build time; the chat screen is hydrated       |
 | `/about`      | static (SSG)                   | time is the build time                                    |
-| `/knowledge`  | ISR, `revalidate = 60`         | time changes at most once a minute                        |
+| `/knowledge`  | ISR, `revalidate = 60`         | lists the documents; time changes at most once a minute   |
 | `/chats/[id]` | SSR, `force-dynamic`, hydrated | time is "now"; the saved messages are already in the HTML |
 
 Use `yarn build && yarn start` to see this. In `yarn dev` every page renders on every request.
@@ -145,16 +150,19 @@ Use `yarn build && yarn start` to see this. In `yarn dev` every page renders on 
 .github/workflows/ci.yml   CI: format, lint, types, tests, build
 .github/dependabot.yml     weekly updates for packages and actions
 docs/adr/                  architecture decision records
+knowledge/                 markdown documents the agent can search
 src/app/                   routes: /, /about, /knowledge, /chats/[id]
 src/app/api/               route handlers: /api/health, /api/chat (streaming), /api/conversations
 src/app/globals.css        Tailwind import and design tokens
 src/components/            render badge, composer, sidebar, nav links, conversation list and chat,
-                           chat screen, message list and item, tool-call card, trace timeline
+                           chat screen, message list and item, cited answer, tool-call card,
+                           trace panel and timeline, document list
 src/lib/                   shared helpers (render time, assertNever)
 src/lib/agent/             events, mock agent with a calculator tool, NDJSON writer and reader,
                            chat client
 src/lib/chat/              Zustand chat store, answer reducer, trace (steps and tool calls)
 src/lib/conversations/     conversation repository (in memory), API client, query keys
+src/lib/rag/               chunker, BM25 retriever and document list
 eslint.config.mjs          ESLint flat config
 .prettierrc.json           Prettier options and the Tailwind plugin
 jest.config.mjs            Jest config built on next/jest
@@ -172,7 +180,7 @@ The reasons behind the main choices are in [docs/adr](docs/adr/README.md).
 Commit messages: `[Phase N] type(scope): subject`, for example
 `[Phase 0] chore: scaffold Next.js`. Each finished phase gets a git tag, for example
 `phase-0-foundation`, `phase-1-streaming`, `phase-2-chat-ui`, `phase-3-trace-and-tools`,
-`phase-4-error-retry` and `phase-5-history`.
+`phase-4-error-retry`, `phase-5-history` and `phase-6-rag`.
 
 ## License
 

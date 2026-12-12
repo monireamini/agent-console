@@ -32,3 +32,6 @@ without a model or a database.
 - A heading change changes the chunk id, so a saved source can point to an id that is gone.
 - An old client drops the unknown `sources` field: it shows `[1]` with no list.
 - The Docker image must copy `knowledge/`.
+- Word forms differ: "retry" does not find "retries".
+- After a document changes, the `/knowledge` page updates within a minute, but the search index
+  stays old until the server restarts.
