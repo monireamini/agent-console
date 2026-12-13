@@ -6,8 +6,8 @@ import {
   recordRun,
   replayRun,
 } from "@/lib/agent/idempotency-store";
-import { runMockAgent } from "@/lib/agent/mock-agent";
 import { eventsToNdjsonStream } from "@/lib/agent/ndjson";
+import { selectProvider } from "@/lib/agent/select-provider";
 import { assertNever } from "@/lib/assert-never";
 import { conversations } from "@/lib/conversations/conversation-repository";
 import { toExchange } from "@/lib/conversations/exchange";
@@ -15,8 +15,8 @@ import { knowledgeRetriever } from "@/lib/rag/knowledge-retriever";
 
 // In memory, so it works for one server process only (ADR 0011).
 const idempotency = createIdempotencyStore();
-// Used by the mock agent's `-once` commands.
-const failedOnce = new Set<string>();
+// AGENT_PROVIDER chooses who answers (ADR 0014).
+const provider = selectProvider(process.env.AGENT_PROVIDER);
 
 type ErrorBody = { error: string; code?: string; retryable?: boolean };
 
@@ -73,11 +73,10 @@ export async function POST(request: Request): Promise<Response> {
     });
   }
 
-  const failures = { key, failed: failedOnce };
   const run = () => {
-    const events = runMockAgent(
+    const events = provider.run(
       { prompt },
-      { signal: request.signal, reviewer: true, retriever: knowledgeRetriever, failures },
+      { signal: request.signal, retriever: knowledgeRetriever, idempotencyKey: key },
     );
     if (!conversationId) return events;
     // Saved when the run ends. The same key gives the same id, so a retry replaces it.

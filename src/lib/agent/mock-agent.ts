@@ -1,9 +1,10 @@
 import type { Retriever } from "../rag/retriever";
 import { calculate, findExpression, type CalculatorResult } from "./calculator";
 import type { AgentErrorEvent, AgentEvent } from "./events";
+import type { AgentInput } from "./provider";
 import { searchDocs } from "./search-docs";
 
-export type AgentInput = { prompt: string };
+export type { AgentInput };
 
 export type MockAgentOptions = {
   signal?: AbortSignal;

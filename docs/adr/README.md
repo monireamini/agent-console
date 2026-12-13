@@ -20,3 +20,4 @@ A decision is not rewritten. If it changes, a new ADR replaces it and the old on
 - [0011 Errors, request ids and safe retries](0011-errors-and-retries.md)
 - [0012 Conversation history and server state](0012-conversation-history.md)
 - [0013 Retrieval: keyword search over local documents](0013-retrieval.md)
+- [0014 Agent providers and a prompt-based tool protocol](0014-agent-providers.md)
