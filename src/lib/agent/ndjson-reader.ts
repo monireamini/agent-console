@@ -1,4 +1,5 @@
 import { isKnownEventType, type AgentEvent, type AgentName, type Source } from "./events";
+import { readLines } from "./read-lines";
 
 export class StreamProtocolError extends Error {
   constructor(message: string) {
@@ -110,32 +111,8 @@ function parseLine(line: string): AgentEvent | null {
 export async function* readEvents(
   body: ReadableStream<Uint8Array>,
 ): AsyncGenerator<AgentEvent, void, void> {
-  const reader = body.getReader();
-  const decoder = new TextDecoder();
-  let buffer = "";
-
-  try {
-    while (true) {
-      const { value, done } = await reader.read();
-      if (done) break;
-
-      buffer += decoder.decode(value, { stream: true });
-      const lines = buffer.split("\n");
-      buffer = lines.pop() ?? "";
-
-      for (const line of lines) {
-        if (line.trim() === "") continue;
-        const event = parseLine(line);
-        if (event) yield event;
-      }
-    }
-
-    buffer += decoder.decode();
-    if (buffer.trim() !== "") {
-      const event = parseLine(buffer);
-      if (event) yield event;
-    }
-  } finally {
-    await reader.cancel().catch(() => undefined);
+  for await (const line of readLines(body)) {
+    const event = parseLine(line);
+    if (event) yield event;
   }
 }
