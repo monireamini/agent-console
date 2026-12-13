@@ -27,6 +27,12 @@ describe("MessageItem", () => {
     expect(screen.getByText("Thinking…")).toBeInTheDocument();
   });
 
+  it("hides the dots from screen readers", () => {
+    const { container } = render(<MessageItem message={assistant({ status: "streaming" })} />);
+
+    expect(container.querySelector('[aria-hidden="true"]')?.children).toHaveLength(3);
+  });
+
   it("replaces Thinking with the text once tokens arrive", () => {
     render(<MessageItem message={assistant({ status: "streaming", text: "Hel" })} />);
 

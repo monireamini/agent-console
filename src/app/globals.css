@@ -16,6 +16,7 @@
   --color-line-focus: #6a6a6a;
   --color-ink: #efefef;
   --color-muted: #9c9c9c;
+  --color-accent: #d97757;
 
   --radius-chip: 10px;
   --radius-bubble: 16px;
@@ -23,6 +24,21 @@
 
   --font-sans: "Instrument Sans", ui-sans-serif, system-ui, sans-serif;
   --font-mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+
+  /* backwards: a delayed dot waits in the first frame, not fully visible. */
+  --animate-thinking: thinking 1.8s ease-in-out infinite backwards;
+
+  @keyframes thinking {
+    0%,
+    100% {
+      opacity: 0.25;
+      transform: scale(0.8);
+    }
+    45% {
+      opacity: 1;
+      transform: scale(1.15);
+    }
+  }
 }
 
 /* The UI is dark only: tell the browser, so scrollbars and form controls match. */

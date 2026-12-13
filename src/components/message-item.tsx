@@ -1,5 +1,6 @@
 import type { AssistantMessage, ChatMessage } from "@/lib/chat/chat-store";
 import { CitedAnswer } from "./cited-answer";
+import { ThinkingDots } from "./thinking-dots";
 import { ToolCallCard } from "./tool-call-card";
 
 // Presentational: it only turns one message into markup. No state, no store.
@@ -33,7 +34,10 @@ function AssistantItem({ message, onRetry }: { message: AssistantMessage; onRetr
       ))}
       {hasText && <CitedAnswer text={message.text} sources={sources} />}
       {message.status === "streaming" && !hasText && (
-        <p className="text-muted">{attempts > 1 ? "Retrying…" : "Thinking…"}</p>
+        <p className="flex h-6 items-center gap-2 pl-px text-muted">
+          <ThinkingDots />
+          {attempts > 1 ? <span>Retrying…</span> : <span className="sr-only">Thinking…</span>}
+        </p>
       )}
       {message.status === "done" && attempts > 1 && (
         <p className="text-sm text-muted">Answered on attempt {attempts}</p>
