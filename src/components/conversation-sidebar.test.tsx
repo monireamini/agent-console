@@ -73,20 +73,14 @@ describe("ConversationSidebar", () => {
     expect(await screen.findByText("No conversations yet.")).toBeInTheDocument();
   });
 
-  it("creates a conversation and opens it", async () => {
+  it("opens an empty chat without creating one", async () => {
     mockedFetch.mockResolvedValue([]);
-    mockedCreate.mockResolvedValue({
-      id: "c9",
-      title: "New chat",
-      createdAt: 1,
-      updatedAt: 1,
-      exchanges: [],
-    });
     renderSidebar();
 
     await userEvent.click(screen.getByRole("button", { name: "New chat" }));
 
-    await waitFor(() => expect(mockPush).toHaveBeenCalledWith("/chats/c9"));
+    expect(mockPush).toHaveBeenCalledWith("/");
+    expect(mockedCreate).not.toHaveBeenCalled();
   });
 
   it("removes a row at once, before the server answers", async () => {

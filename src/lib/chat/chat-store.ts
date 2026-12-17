@@ -47,6 +47,8 @@ export type ChatStoreDeps = {
   createKey?: () => string;
   sleep?: (ms: number, signal: AbortSignal) => Promise<void>;
   random?: () => number;
+  // Makes a saved conversation on the first message. Without it, nothing is saved.
+  startConversation?: () => Promise<string>;
 };
 
 export const MAX_AUTO_RETRIES = 2;
@@ -105,7 +107,7 @@ export function createChatStore(
 
     // One request. A failure is returned, not applied, so the caller can retry first.
     async function attempt(id: string, prompt: string, signal: AbortSignal) {
-      const { conversationId } = get();
+      let { conversationId } = get();
       let failure: AgentErrorEvent | null = null;
       let finished = false;
       // True once something arrived that the user can see.
@@ -116,6 +118,22 @@ export function createChatStore(
         message,
         retryable,
       });
+
+      if (conversationId === null && deps.startConversation) {
+        try {
+          conversationId = await deps.startConversation();
+        } catch {
+          if (signal.aborted) markStopped(id);
+          else failure = fail("Could not create the chat.", true);
+          return { failure, progressed };
+        }
+        // Kept even after a Stop, so the next message goes into the same chat.
+        set({ conversationId });
+        if (signal.aborted) {
+          markStopped(id);
+          return { failure, progressed };
+        }
+      }
 
       try {
         const events = deps.streamChat(prompt, signal, {

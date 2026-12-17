@@ -47,6 +47,10 @@ export function ConversationList({
           <Link
             href={`/chats/${id}`}
             aria-current={id === activeId ? "page" : undefined}
+            // Opening the open chat again would load it anew and stop its answer.
+            onClick={(event) => {
+              if (id === activeId) event.preventDefault();
+            }}
             className={`block truncate rounded-chip py-1 pr-8 pl-2 hover:bg-chip ${
               id === activeId ? "bg-chip text-ink" : ""
             }`}

@@ -1,6 +1,6 @@
 # 0012. Conversation history and server state
 
-- Status: Accepted
+- Status: Accepted, updated 2026-12-13
 - Date: 2026-12-11
 
 ## Context
@@ -55,3 +55,12 @@ Saving:
 - There are no users: everyone who can reach the server sees every conversation.
 - Nothing limits how much memory the history can use.
 - In development, a change to the repository code needs a server restart.
+
+## Update 2026-12-13
+
+- `/` is no longer a scratch chat. The first message creates a conversation, and the URL changes
+  to `/chats/[id]` with `window.history.replaceState`, so the page stays mounted and the answer
+  keeps streaming. Each new chat has its own store.
+- New chat only opens `/`, so no empty conversations pile up.
+- Creating a conversation is not idempotent: if its response is lost, a retry can leave an empty
+  one behind.

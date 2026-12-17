@@ -2,11 +2,7 @@
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { usePathname, useRouter } from "next/navigation";
-import {
-  createConversation,
-  deleteConversation,
-  fetchConversations,
-} from "@/lib/conversations/conversation-client";
+import { deleteConversation, fetchConversations } from "@/lib/conversations/conversation-client";
 import type { ConversationSummary } from "@/lib/conversations/conversation-repository";
 import { conversationKeys } from "@/lib/conversations/query-keys";
 import { ConversationList } from "./conversation-list";
@@ -24,15 +20,6 @@ export function ConversationSidebar() {
   const { data, isError, refetch } = useQuery({
     queryKey: conversationKeys.all,
     queryFn: ({ signal }) => fetchConversations(signal),
-  });
-
-  // The server makes the id, so this one is not optimistic: wait, then open it.
-  const create = useMutation({
-    mutationFn: createConversation,
-    onSuccess: (conversation) => {
-      void queryClient.invalidateQueries({ queryKey: conversationKeys.all });
-      router.push(`${CHAT_PREFIX}${conversation.id}`);
-    },
   });
 
   // Optimistic: the row disappears at once, and comes back if the server refuses.
@@ -65,9 +52,9 @@ export function ConversationSidebar() {
     >
       <button
         type="button"
-        onClick={() => create.mutate()}
-        disabled={create.isPending}
-        className="mb-3 flex w-full items-center gap-2 rounded-chip px-2 py-1 text-left hover:bg-chip disabled:opacity-60"
+        // The chat is created by the first message, so no empty chats pile up.
+        onClick={() => router.push("/")}
+        className="mb-3 flex w-full items-center gap-2 rounded-chip px-2 py-1 text-left hover:bg-chip"
       >
         <svg
           aria-hidden="true"
@@ -83,9 +70,9 @@ export function ConversationSidebar() {
         New chat
       </button>
       <h2 className="mb-1 px-2 text-xs text-muted">Conversations</h2>
-      {(create.isError || remove.isError) && (
+      {remove.isError && (
         <p role="alert" className="mb-1 px-2 text-xs text-muted">
-          {create.isError ? "Could not create a chat." : "Could not delete the chat."}
+          Could not delete the chat.
         </p>
       )}
       <ConversationList

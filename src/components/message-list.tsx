@@ -11,11 +11,9 @@ type MessageListProps = {
   messages: ChatMessage[];
   retryableId?: string | null;
   onRetry?: (messageId: string) => void;
-  // False for a chat that nobody saves. The empty state then says so.
-  saved?: boolean;
 };
 
-export function MessageList({ messages, retryableId, onRetry, saved = true }: MessageListProps) {
+export function MessageList({ messages, retryableId, onRetry }: MessageListProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const stickToBottom = useRef(true);
   const previousCount = useRef(0);
@@ -45,11 +43,6 @@ export function MessageList({ messages, retryableId, onRetry, saved = true }: Me
         <p className="mt-1 max-w-prose text-sm text-muted">
           The answer streams in token by token. Press Stop to cancel it.
         </p>
-        {!saved && (
-          <p className="mt-3 max-w-prose text-xs text-muted">
-            This chat is not saved. Use New chat to keep a conversation.
-          </p>
-        )}
       </div>
     );
   }
