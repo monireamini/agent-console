@@ -53,7 +53,7 @@ export function MessageList({ messages, retryableId, onRetry }: MessageListProps
       onScroll={handleScroll}
       role="log"
       aria-label="Conversation"
-      className="min-h-0 flex-1 space-y-6 overflow-y-auto pr-2"
+      className="no-scrollbar min-h-0 flex-1 space-y-6 overflow-y-auto"
     >
       {messages.map((message) => (
         <MessageItem

@@ -16,7 +16,7 @@
   --color-line-focus: #6a6a6a;
   --color-ink: #efefef;
   --color-muted: #9c9c9c;
-  --color-accent: #d97757;
+  --color-accent: #2dd4bf;
 
   --radius-chip: 10px;
   --radius-bubble: 16px;
@@ -44,4 +44,13 @@
 /* The UI is dark only: tell the browser, so scrollbars and form controls match. */
 :root {
   color-scheme: dark;
+}
+
+/* Scrolls as usual, but draws no scrollbar. */
+@utility no-scrollbar {
+  scrollbar-width: none;
+
+  &::-webkit-scrollbar {
+    display: none;
+  }
 }
