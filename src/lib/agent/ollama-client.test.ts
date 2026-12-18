@@ -40,7 +40,7 @@ describe("streamCompletion", () => {
     expect(await read(send)).toEqual(["Hel", "lo"]);
     expect(request).toEqual({
       url: "http://ollama/api/chat",
-      body: { model: "tiny", messages, stream: true },
+      body: { model: "tiny", messages, stream: true, options: { temperature: 0 } },
     });
   });
 

@@ -53,7 +53,8 @@ export async function* streamCompletion(
     response = await send(`${baseUrl}/api/chat`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ model, messages, stream: true }),
+      // Temperature 0: the same prompt gives (almost) the same reply, which a tool line needs.
+      body: JSON.stringify({ model, messages, stream: true, options: { temperature: 0 } }),
       // Also cancels the wait while the model is loading.
       signal,
     });

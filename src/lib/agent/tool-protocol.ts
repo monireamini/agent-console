@@ -24,10 +24,24 @@ const MARKER = "TOOL:";
 
 export const EXAMPLE_CALL = `${MARKER} {"name":"calculator","args":{"expression":"12*7"}}`;
 
+function hasTool(tools: ToolSpec[], name: string): boolean {
+  return tools.some((tool) => tool.name === name);
+}
+
+// The rules are firm on purpose: a small model otherwise answers a calculation from its head,
+// or makes up an answer about this app instead of searching.
 export function buildSystemPrompt(tools: ToolSpec[] = TOOLS): string {
   const list = tools
     .map((tool) => `- ${tool.name}: ${tool.description} Argument: "${tool.argument}".`)
     .join("\n");
+  const rules = [
+    hasTool(tools, "calculator") &&
+      "- For any calculation, always use the calculator. Never work it out yourself.",
+    hasTool(tools, "search_docs") &&
+      "- For any question about this app, its features or its documents, always use search_docs first. Then answer only from the results, and never make up facts about this app.",
+    "- For anything else, just answer.",
+    `- A tool line starts with ${MARKER} and has nothing else. Never write "${MARKER}" inside a normal answer.`,
+  ].filter((rule): rule is string => rule !== false);
 
   return [
     "You are a helpful assistant in a small chat app. Answer briefly, in plain text or markdown.",
@@ -38,9 +52,48 @@ export function buildSystemPrompt(tools: ToolSpec[] = TOOLS): string {
     "To use a tool, reply with exactly one line and nothing else:",
     EXAMPLE_CALL,
     "You will then get the result and can write the answer.",
-    "Use a tool only when it really helps. Otherwise just answer.",
-    `Never write "${MARKER}" inside a normal answer.`,
+    "",
+    "Rules:",
+    ...rules,
   ].join("\n");
+}
+
+export type ExampleMessage = { role: "user" | "assistant"; content: string };
+
+// Earlier turns of the chat that show the model what a good conversation looks like. A small
+// model follows examples better than rules. The search result has the same shape as the real
+// one from `runTool`, and a test keeps them equal.
+export function buildExampleMessages(tools: ToolSpec[] = TOOLS): ExampleMessage[] {
+  const examples: ExampleMessage[] = [
+    { role: "user", content: "Say hello in two words." },
+    { role: "assistant", content: "Hello, friend." },
+  ];
+  if (hasTool(tools, "calculator")) {
+    examples.push(
+      { role: "user", content: "What is 8*9?" },
+      { role: "assistant", content: `${MARKER} {"name":"calculator","args":{"expression":"8*9"}}` },
+      { role: "user", content: "The calculator says: 72" },
+      { role: "assistant", content: "8*9 is 72." },
+    );
+  }
+  if (hasTool(tools, "search_docs")) {
+    examples.push(
+      { role: "user", content: "What happens to a failed request in this app?" },
+      {
+        role: "assistant",
+        content: `${MARKER} {"name":"search_docs","args":{"query":"failed request retry"}}`,
+      },
+      {
+        role: "user",
+        content: [
+          "Search results. Answer from them, and cite them like [1] with the numbers below:",
+          "[1] Errors and retries › Retries: A failed request can be retried safely.",
+        ].join("\n"),
+      },
+      { role: "assistant", content: "A failed request can be retried safely [1]." },
+    );
+  }
+  return examples;
 }
 
 export type ReplyStart = "undecided" | "answer" | "tool";
@@ -48,18 +101,33 @@ export type ReplyStart = "undecided" | "answer" | "tool";
 // Decides from the first characters of a reply whether it is a tool call or an answer.
 // "undecided" means: keep these characters back, they could still become "TOOL:".
 // Once it says "answer", the text can be streamed to the user as it arrives.
-export function classifyStart(text: string): ReplyStart {
+// A small model also imitates a tool call in the wrong format, such as `SEARCH_DOCS: "..."`.
+// That counts as a tool call too, so it goes to the repair and is not shown as an answer.
+export function classifyStart(text: string, tools: ToolSpec[] = TOOLS): ReplyStart {
   const start = text.trimStart();
   if (start === "") return "undecided";
 
   if (start.startsWith("```")) {
     // A code fence may wrap the tool line, so look at what follows the fence line.
     const lineEnd = start.indexOf("\n");
-    return lineEnd === -1 ? "undecided" : classifyStart(start.slice(lineEnd + 1));
+    return lineEnd === -1 ? "undecided" : classifyStart(start.slice(lineEnd + 1), tools);
   }
 
   if (start.startsWith(MARKER)) return "tool";
-  return MARKER.startsWith(start) ? "undecided" : "answer";
+
+  let undecided = MARKER.startsWith(start);
+  const lower = start.toLowerCase();
+  for (const { name } of tools) {
+    if (lower.startsWith(name)) {
+      const next = lower.charAt(name.length);
+      if (next === ":" || next === "(") return "tool";
+      // Just the name so far: a ":" may still come.
+      if (next === "") undecided = true;
+    } else if (name.startsWith(lower)) {
+      undecided = true;
+    }
+  }
+  return undecided ? "undecided" : "answer";
 }
 
 export type ToolRequest = { name: string; args: Record<string, string> };

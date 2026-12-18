@@ -29,3 +29,16 @@ The mock agent is deterministic, but it is not a model. We also want a real loca
 - The model sees only the current prompt, not the earlier messages.
 - The first request is slow while Ollama loads the model.
 - A repair costs one more model call. Its trace step also stops the automatic retry.
+- At most 3 tool calls per answer. After the third, the model is told to answer in plain text, and
+  one more tool line is a `model_bad_output` error.
+- The UI numbers all sources of an answer in one list, so the numbers shown to the model continue
+  across searches: the second search starts after the last source of the first.
+- The model sees only the snippet of a source (160 characters), not the whole chunk.
+- Every request uses temperature 0: a tool line should not change from run to run.
+- The calculator does one operation, like `12*7`. A longer expression is refused, so the model has
+  to calculate in steps. Otherwise `(1+2)*3` would silently give 3.
+- The prompt has firm rules and three worked examples, shown as earlier turns of the chat. A small
+  model follows examples better than rules.
+- A reply that starts with a tool name, such as `SEARCH_DOCS:`, counts as a broken tool call and
+  goes to the repair. Small models imitate a tool and invent its result, and that must not reach
+  the user as an answer.
