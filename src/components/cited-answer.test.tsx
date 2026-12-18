@@ -18,6 +18,13 @@ describe("CitedAnswer", () => {
     expect(screen.getByText(/arr\[0\] and \[7\]/)).toBeInTheDocument();
   });
 
+  it("keeps the chips inside markdown", () => {
+    render(<CitedAnswer text={"- **Yes** [1]"} sources={sources} />);
+
+    expect(chips()).toHaveLength(1);
+    expect(screen.getAllByRole("listitem")[0]).toContainElement(chips()[0] ?? null);
+  });
+
   it("keeps the markers as text without sources", () => {
     render(<CitedAnswer text="Yes [1]" sources={[]} />);
 

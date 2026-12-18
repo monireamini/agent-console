@@ -1,5 +1,6 @@
 import { useState } from "react";
 import type { Source } from "@/lib/agent/events";
+import { Markdown } from "./markdown";
 
 // "[2]" -> 1. Anything that does not point at a source stays ordinary text.
 function citedIndex(part: string, count: number): number | null {
@@ -11,28 +12,30 @@ function citedIndex(part: string, count: number): number | null {
 // lives here because both the chips and the list change it.
 export function CitedAnswer({ text, sources }: { text: string; sources: Source[] }) {
   const [openIndex, setOpenIndex] = useState<number | null>(null);
-  // The brackets in the pattern keep the markers in the result of split.
-  const parts = text.split(/(\[\d+\])/);
+
+  // Called for the plain text between markdown markers. The brackets in the pattern keep the
+  // citation markers in the result of split.
+  function renderCitations(chunk: string) {
+    return chunk.split(/(\[\d+\])/).map((part, position) => {
+      const index = citedIndex(part, sources.length);
+      if (index === null) return part;
+      return (
+        <button
+          key={position}
+          type="button"
+          aria-label={`Show source ${index + 1}`}
+          onClick={() => setOpenIndex(index)}
+          className="rounded bg-chip px-1.5 align-text-top text-xs text-ink hover:bg-line"
+        >
+          {index + 1}
+        </button>
+      );
+    });
+  }
 
   return (
     <>
-      <p className="whitespace-pre-wrap">
-        {parts.map((part, position) => {
-          const index = citedIndex(part, sources.length);
-          if (index === null) return part;
-          return (
-            <button
-              key={position}
-              type="button"
-              aria-label={`Show source ${index + 1}`}
-              onClick={() => setOpenIndex(index)}
-              className="rounded bg-chip px-1.5 align-text-top text-xs text-ink hover:bg-line"
-            >
-              {index + 1}
-            </button>
-          );
-        })}
-      </p>
+      <Markdown text={text} renderText={renderCitations} />
       {sources.length > 0 && (
         <div>
           <p className="mb-1 text-xs text-muted">Sources</p>
