@@ -1,5 +1,8 @@
-// A Server Component: it has no state and no events, so it ships no JavaScript.
+import { ClientTime } from "./client-time";
+
+// A Server Component: it has no state and no events, so it ships no JavaScript of its own.
 // It explains how the page around it was rendered and shows when that happened.
+// With `chatBox`, it also shows when the chat box (a client island) became ready in the browser.
 const MODES = {
   static: {
     label: "Static (SSG)",
@@ -20,9 +23,10 @@ export type RenderMode = keyof typeof MODES;
 type RenderBadgeProps = {
   mode: RenderMode;
   renderedAt: string;
+  chatBox?: boolean;
 };
 
-export function RenderBadge({ mode, renderedAt }: RenderBadgeProps) {
+export function RenderBadge({ mode, renderedAt, chatBox = false }: RenderBadgeProps) {
   const { label, note } = MODES[mode];
 
   return (
@@ -36,6 +40,19 @@ export function RenderBadge({ mode, renderedAt }: RenderBadgeProps) {
         <span className="font-mono">{renderedAt}</span>
       </p>
       <p className="mt-1 text-muted">{note}</p>
+      {chatBox && (
+        <>
+          <hr className="my-2 border-line" />
+          <p>
+            <span className="font-medium">Chat box (client)</span>
+            <span className="text-muted"> · ready in the browser at </span>
+            <ClientTime />
+          </p>
+          <p className="mt-1 text-muted">
+            The HTML came from the server. This box became interactive in your browser at this time.
+          </p>
+        </>
+      )}
     </aside>
   );
 }

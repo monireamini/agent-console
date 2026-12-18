@@ -12,7 +12,7 @@ export default function HomePage() {
       {/* The shell is static. HomeChat is the client island: rendered once on the server,
           then hydrated in the browser. The badge is a Server Component passed into it. */}
       <div className="min-h-96 flex-1">
-        <HomeChat footer={<RenderBadge mode="static" renderedAt={renderTime()} />} />
+        <HomeChat footer={<RenderBadge mode="static" renderedAt={renderTime()} chatBox />} />
       </div>
     </main>
   );

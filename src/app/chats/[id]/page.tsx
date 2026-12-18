@@ -28,7 +28,10 @@ export default async function ChatPage({ params }: ChatPageProps) {
       <h1 className="sr-only">{conversation.title}</h1>
       <div className="min-h-96 flex-1">
         <HydrationBoundary state={dehydrate(queryClient)}>
-          <ConversationChat id={id} footer={<RenderBadge mode="ssr" renderedAt={renderTime()} />} />
+          <ConversationChat
+            id={id}
+            footer={<RenderBadge mode="ssr" renderedAt={renderTime()} chatBox />}
+          />
         </HydrationBoundary>
       </div>
     </main>
