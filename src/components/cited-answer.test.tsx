@@ -18,6 +18,22 @@ describe("CitedAnswer", () => {
     expect(screen.getByText(/arr\[0\] and \[7\]/)).toBeInTheDocument();
   });
 
+  it("makes a chip for each number in a group", () => {
+    render(<CitedAnswer text="Yes [1, 2]." sources={sources} />);
+
+    expect(chips().map((chip) => chip.getAttribute("aria-label"))).toEqual([
+      "Show source 1",
+      "Show source 2",
+    ]);
+  });
+
+  it("keeps a group as text when one of its numbers has no source", () => {
+    render(<CitedAnswer text="Yes [1, 7]" sources={sources} />);
+
+    expect(chips()).toHaveLength(0);
+    expect(screen.getByText("Yes [1, 7]")).toBeInTheDocument();
+  });
+
   it("keeps the chips inside markdown", () => {
     render(<CitedAnswer text={"- **Yes** [1]"} sources={sources} />);
 

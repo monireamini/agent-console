@@ -1,11 +1,17 @@
-import { useState } from "react";
+import { Fragment, useState } from "react";
 import type { Source } from "@/lib/agent/events";
 import { Markdown } from "./markdown";
 
-// "[2]" -> 1. Anything that does not point at a source stays ordinary text.
-function citedIndex(part: string, count: number): number | null {
-  const number = Number(/^\[(\d+)\]$/.exec(part)?.[1]);
-  return number >= 1 && number <= count ? number - 1 : null;
+// A marker is "[2]" or a group such as "[1, 2]". "[2]" -> [1], "[1, 2]" -> [0, 1].
+const MARKER = /\[\d+(?:\s*,\s*\d+)*\]/;
+
+// Anything that does not point only at sources stays ordinary text, a whole group included.
+function citedIndexes(part: string, count: number): number[] | null {
+  if (!new RegExp(`^${MARKER.source}$`).test(part)) return null;
+  const numbers = part.slice(1, -1).split(",").map(Number);
+  return numbers.every((number) => number >= 1 && number <= count)
+    ? numbers.map((number) => number - 1)
+    : null;
 }
 
 // The answer text with its citation chips, and the list of sources under it. The open source
@@ -16,19 +22,25 @@ export function CitedAnswer({ text, sources }: { text: string; sources: Source[]
   // Called for the plain text between markdown markers. The brackets in the pattern keep the
   // citation markers in the result of split.
   function renderCitations(chunk: string) {
-    return chunk.split(/(\[\d+\])/).map((part, position) => {
-      const index = citedIndex(part, sources.length);
-      if (index === null) return part;
+    return chunk.split(new RegExp(`(${MARKER.source})`)).map((part, position) => {
+      const indexes = citedIndexes(part, sources.length);
+      if (indexes === null) return part;
       return (
-        <button
-          key={position}
-          type="button"
-          aria-label={`Show source ${index + 1}`}
-          onClick={() => setOpenIndex(index)}
-          className="rounded bg-chip px-1.5 align-text-top text-xs text-ink hover:bg-line"
-        >
-          {index + 1}
-        </button>
+        <Fragment key={position}>
+          {indexes.map((index, place) => (
+            <Fragment key={index}>
+              {place > 0 && " "}
+              <button
+                type="button"
+                aria-label={`Show source ${index + 1}`}
+                onClick={() => setOpenIndex(index)}
+                className="rounded bg-chip px-1.5 align-text-top text-xs text-ink hover:bg-line"
+              >
+                {index + 1}
+              </button>
+            </Fragment>
+          ))}
+        </Fragment>
       );
     });
   }
