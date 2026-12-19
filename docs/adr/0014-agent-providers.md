@@ -16,7 +16,7 @@ The mock agent is deterministic, but it is not a model. We also want a real loca
   do not change, so the UI, history and idempotency do not depend on the provider.
 - **Selection:** `AGENT_PROVIDER` is `mock` (default) or, once added, `ollama`. Another value
   is an error.
-- **Mock only:** the reviewer and the failure commands.
+- **Mock only:** the failure commands. The reviewer is also optional for Ollama, see below.
 - **Tool protocol:** the model replies with an answer, or with one line:
   `TOOL: {"name":"calculator","args":{"expression":"12*7"}}`. Only the start of the reply is held
   back, so an answer still streams.
@@ -43,3 +43,6 @@ The mock agent is deterministic, but it is not a model. We also want a real loca
 - A reply that starts with a tool name, such as `SEARCH_DOCS:`, counts as a broken tool call and
   goes to the repair. Small models imitate a tool and invent its result, and that must not reach
   the user as an answer.
+- With `OLLAMA_REVIEWER=1`, a second model call checks the finished answer against what the tools
+  returned, and shows as a reviewer step in the trace. It is off by default: it doubles the wait
+  on a small model. A failed review does not fail the answer.
