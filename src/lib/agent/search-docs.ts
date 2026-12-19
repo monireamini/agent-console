@@ -8,6 +8,9 @@ export type SearchOutcome = {
   ok: boolean;
   output: string;
   sources?: Source[];
+  // The whole text of each source, in the same order, for a model to read. The user sees the
+  // shorter snippet of the source.
+  passages?: string[];
   // null means: nothing to cite, the agent answers as usual.
   reply: string | null;
 };
@@ -51,6 +54,7 @@ export async function searchDocs(retriever: Retriever, query: string): Promise<S
     ok: true,
     output: results.length === 1 ? "Found 1 source" : `Found ${results.length} sources`,
     sources: results.map(toSource),
+    passages: results.map(({ chunk }) => oneLine(chunk.text)),
     reply: buildCitedReply(results),
   };
 }

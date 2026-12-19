@@ -33,7 +33,8 @@ The mock agent is deterministic, but it is not a model. We also want a real loca
   one more tool line is a `model_bad_output` error.
 - The UI numbers all sources of an answer in one list, so the numbers shown to the model continue
   across searches: the second search starts after the last source of the first.
-- The model sees only the snippet of a source (160 characters), not the whole chunk.
+- The model reads the whole passage of each source (cut at 1000 characters). The user sees the
+  snippet of 160 characters.
 - Every request uses temperature 0: a tool line should not change from run to run.
 - The calculator does one operation, like `12*7`. A longer expression is refused, so the model has
   to calculate in steps. Otherwise `(1+2)*3` would silently give 3.

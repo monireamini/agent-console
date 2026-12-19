@@ -25,6 +25,13 @@ export function toolLabel(name: string): string {
   }
 }
 
+// A chunk is at most 800 characters, except one very long paragraph. This keeps the prompt small.
+const PASSAGE_LIMIT = 1000;
+
+function capPassage(passage: string): string {
+  return passage.length > PASSAGE_LIMIT ? `${passage.slice(0, PASSAGE_LIMIT).trimEnd()}…` : passage;
+}
+
 // `sourceOffset` is the number of sources the answer already has. The chat numbers all sources
 // of an answer in one list, so the numbers shown to the model must continue where it ended.
 export async function runTool(
@@ -74,9 +81,11 @@ export async function runTool(
             "No document matched the search. Answer from your own knowledge and say that the documents had nothing on it.",
         };
       }
-      const lines = found.sources.map(
-        (source, index) => `[${sourceOffset + index + 1}] ${source.title}: ${source.snippet}`,
-      );
+      // The model reads the whole passage. The snippet is only what fits in the Sources list.
+      const lines = found.sources.map((source, index) => {
+        const passage = capPassage(found.passages?.[index] ?? source.snippet);
+        return `[${sourceOffset + index + 1}] ${source.title}: ${passage}`;
+      });
       return {
         ok: true,
         output: found.output,
