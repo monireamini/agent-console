@@ -13,14 +13,16 @@ This is a learning and showcase project, not a production system.
 
 ## Status
 
-Phases 0 (foundation), 1 (streaming), 2 (chat UI), 3 (tools and trace), 4 (errors and retries), 5 (conversation history) and 6 (RAG with sources) are done. The server streams the answer of a mock agent as
-NDJSON, and the home page is a chat screen with a Zustand store, a Stop button and auto-scroll.
-The agent can use a calculator tool, and a reviewer agent checks the answer. Tool calls appear as
-cards in the answer, and the trace column shows the steps. A failed answer shows its request id, and
-a retryable failure is retried or gets a Retry button. Conversations are saved on the server and
-listed in a sidebar, where they can be opened, created and deleted. The home page is a scratch chat
-that is not saved. The agent searches a few local documents and cites what it used. The next phase
-adds a local model with Ollama.
+Phases 0 (foundation), 1 (streaming), 2 (chat UI), 3 (tools and trace), 4 (errors and retries), 5 (conversation history), 6 (RAG with sources) and 7 (a local model with Ollama) are done. The server
+streams the answer of an agent as NDJSON, and the home page is a chat screen with a Zustand store,
+a Stop button and auto-scroll. By default the agent is a mock. With `AGENT_PROVIDER=ollama`, a
+local model answers, uses a calculator and a search of local documents, and an optional reviewer
+agent checks the answer. Tool calls appear as cards in the answer, and the trace column shows the
+steps. Answers are shown as markdown, with citation chips, and a small line says who answered. A
+failed answer shows its request id, and a retryable failure is retried or gets a Retry button.
+Your first message creates a saved conversation, and the address becomes `/chats/[id]`.
+Conversations are listed in a sidebar, where they can be opened and deleted. The next phase adds
+end-to-end tests with Playwright.
 
 1. Streaming `POST /api/chat` with a mock agent (done)
 2. Chat UI, Zustand state and a stop button (done)
@@ -28,7 +30,7 @@ adds a local model with Ollama.
 4. Error and retry states, request ids, idempotency keys (done)
 5. Chat history with TanStack Query (done)
 6. RAG `search_docs` tool with sources (done)
-7. A local model with Ollama
+7. A local model with Ollama (done)
 8. End-to-end tests with Playwright
 9. Docker, Kubernetes (kind) and architecture notes
 
@@ -39,6 +41,8 @@ adds a local model with Ollama.
 - Tailwind CSS v4 with design tokens
 - Zustand for client state
 - TanStack Query for server state (the conversation list and history)
+- Ollama for an optional local model, `gemma3:4b` by default
+- A small markdown renderer of our own, which never inserts HTML
 - Jest and React Testing Library
 - ESLint and Prettier
 - GitHub Actions for CI, Dependabot for updates
@@ -54,6 +58,44 @@ yarn dev
 ```
 
 Open http://localhost:3000. Health check: `curl http://localhost:3000/api/health`
+
+### Use a local model (optional)
+
+The default agent is a mock, so tests and CI need no model. To use a real one, install
+[Ollama](https://ollama.com) and start it, then pull the model and start the app:
+
+```bash
+ollama serve
+ollama pull gemma3:4b
+AGENT_PROVIDER=ollama yarn dev
+```
+
+| Variable          | Default                  | What it does                                           |
+| ----------------- | ------------------------ | ------------------------------------------------------ |
+| `AGENT_PROVIDER`  | `mock`                   | `mock` or `ollama`. Any other value stops the server.  |
+| `OLLAMA_URL`      | `http://127.0.0.1:11434` | Where Ollama listens.                                  |
+| `OLLAMA_MODEL`    | `gemma3:4b`              | The model to use.                                      |
+| `OLLAMA_REVIEWER` | off                      | `1` adds a second model call that checks every answer. |
+
+The first request is slow while Ollama loads the model. A small model can still make mistakes, and
+it sees only the current prompt, not the earlier messages. See
+[ADR 0014](docs/adr/0014-agent-providers.md).
+
+### How the Ollama agent works
+
+`gemma3:4b` has no native tool calling, so tools use a text protocol:
+
+1. The model answers, or replies with one line such as
+   `TOOL: {"name":"calculator","args":{"expression":"12*7"}}`.
+2. An answer is streamed at once. A tool line is held back until it is complete, then checked and
+   run, and its result goes back to the model.
+3. A broken tool line gets one repair try, shown as a step in the trace. If that fails too, the
+   run ends with a retryable `model_bad_output` error.
+4. At most 3 tool calls per answer. Source numbers continue across searches, so `[1]` and `[2]`
+   always match the Sources list.
+5. With `OLLAMA_REVIEWER=1`, a reviewer step checks the answer sentence by sentence against what
+   the tools returned. It catches invented facts, not all mistakes: it checks the answer against
+   the sources, not against the question.
 
 ## Scripts
 
@@ -108,6 +150,12 @@ unknown id gets `404`.
 A `token` with a `stepId` belongs to that step, not to the answer: the reviewer agent sends its
 note this way. The reasons are in [ADR 0010](docs/adr/0010-reviewer-agent.md).
 
+The `start` event may carry `provider: { name, model? }`. The route adds it, and the chat shows it
+under each finished answer. An old client ignores it. The reasons are in
+[ADR 0016](docs/adr/0016-provider-label.md). The Ollama agent adds the error codes
+`ollama_unreachable`, `ollama_failed` and `model_bad_output`, which can be retried, and
+`model_not_found`, which cannot.
+
 For a prompt without a calculation, the agent searches the documents in `knowledge/` (BM25 keyword
 search). The `tool_result` then carries `sources`, and `[1]` in the answer means the first one. The
 reasons and limits are in [ADR 0013](docs/adr/0013-retrieval.md).
@@ -137,7 +185,7 @@ Every page shows how it was rendered and when. Compare the time with the mode.
 
 | Route         | Mode                           | What to notice                                            |
 | ------------- | ------------------------------ | --------------------------------------------------------- |
-| `/`           | static + client island         | time is the build time; the chat screen is hydrated       |
+| `/`           | static + client island         | the page time is the build time; the chat box has its own |
 | `/about`      | static (SSG)                   | time is the build time                                    |
 | `/knowledge`  | ISR, `revalidate = 60`         | lists the documents; time changes at most once a minute   |
 | `/chats/[id]` | SSR, `force-dynamic`, hydrated | time is "now"; the saved messages are already in the HTML |
@@ -155,11 +203,14 @@ src/app/                   routes: /, /about, /knowledge, /chats/[id]
 src/app/api/               route handlers: /api/health, /api/chat (streaming), /api/conversations
 src/app/globals.css        Tailwind import and design tokens
 src/components/            render badge, composer, sidebar, nav links, conversation list and chat,
-                           chat screen, message list and item, cited answer, tool-call card,
-                           trace panel and timeline, document list
+                           home chat, chat screen, message list and item, markdown, cited answer,
+                           provider label, thinking dots, tool-call card, trace panel and timeline,
+                           document list
 src/lib/                   shared helpers (render time, assertNever)
-src/lib/agent/             events, mock agent with a calculator tool, NDJSON writer and reader,
-                           chat client
+src/lib/agent/             events, NDJSON writer and reader, chat client, the provider interface
+                           with the mock agent and the Ollama agent (client, tool protocol, tool
+                           runner, reviewer prompt)
+src/lib/markdown/          the markdown parser: blocks and inline text
 src/lib/chat/              Zustand chat store, answer reducer, trace (steps and tool calls)
 src/lib/conversations/     conversation repository (in memory), API client, query keys
 src/lib/rag/               chunker, BM25 retriever and document list
@@ -180,7 +231,7 @@ The reasons behind the main choices are in [docs/adr](docs/adr/README.md).
 Commit messages: `[Phase N] type(scope): subject`, for example
 `[Phase 0] chore: scaffold Next.js`. Each finished phase gets a git tag, for example
 `phase-0-foundation`, `phase-1-streaming`, `phase-2-chat-ui`, `phase-3-trace-and-tools`,
-`phase-4-error-retry`, `phase-5-history` and `phase-6-rag`.
+`phase-4-error-retry`, `phase-5-history`, `phase-6-rag` and `phase-7-ollama`.
 
 ## License
 
