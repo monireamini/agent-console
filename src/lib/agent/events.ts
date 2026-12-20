@@ -5,7 +5,11 @@ export type ToolArgs = Record<string, unknown>;
 // One document chunk an answer relies on. The first source of a result is cited as [1].
 export type Source = { id: string; title: string; snippet: string; score: number };
 
-export type AgentStartEvent = { type: "start"; runId: string };
+// Which provider is answering, for the label under an answer. The route adds it, not the provider.
+export type ProviderInfo = { name: "mock" | "ollama"; model?: string };
+
+// `provider` is optional: an old client drops a field it does not know, and shows no label.
+export type AgentStartEvent = { type: "start"; runId: string; provider?: ProviderInfo };
 
 export type AgentTokenEvent = { type: "token"; text: string; stepId?: string };
 

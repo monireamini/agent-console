@@ -1,5 +1,6 @@
 import type { AssistantMessage, ChatMessage } from "@/lib/chat/chat-store";
 import { CitedAnswer } from "./cited-answer";
+import { ProviderLabel } from "./provider-label";
 import { ThinkingDots } from "./thinking-dots";
 import { ToolCallCard } from "./tool-call-card";
 
@@ -24,6 +25,7 @@ export function MessageItem({ message, onRetry }: { message: ChatMessage; onRetr
 function AssistantItem({ message, onRetry }: { message: AssistantMessage; onRetry?: () => void }) {
   const attempts = message.attempts ?? 1;
   const hasText = message.text !== "";
+  const reviewed = message.steps?.some((step) => step.agent === "reviewer") ?? false;
   const toolCalls = message.steps?.flatMap((step) => step.toolCalls) ?? [];
   const sources = toolCalls.flatMap((call) => call.sources ?? []);
 
@@ -38,6 +40,9 @@ function AssistantItem({ message, onRetry }: { message: AssistantMessage; onRetr
           <ThinkingDots />
           {attempts > 1 ? <span>Retrying…</span> : <span className="sr-only">Thinking…</span>}
         </p>
+      )}
+      {message.status === "done" && message.provider && (
+        <ProviderLabel provider={message.provider} reviewed={reviewed} />
       )}
       {message.status === "done" && attempts > 1 && (
         <p className="text-sm text-muted">Answered on attempt {attempts}</p>

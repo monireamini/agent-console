@@ -1,4 +1,10 @@
-import { isKnownEventType, type AgentEvent, type AgentName, type Source } from "./events";
+import {
+  isKnownEventType,
+  type AgentEvent,
+  type AgentName,
+  type ProviderInfo,
+  type Source,
+} from "./events";
 import { readLines } from "./read-lines";
 
 export class StreamProtocolError extends Error {
@@ -34,12 +40,24 @@ function parseSources(value: unknown): Source[] | null {
   return sources.every((source) => source !== null) ? sources : null;
 }
 
+function parseProvider(value: unknown): ProviderInfo | null {
+  if (!isRecord(value)) return null;
+  const { name, model } = value;
+  if (name !== "mock" && name !== "ollama") return null;
+  if (model === undefined) return { name };
+  return typeof model === "string" ? { name, model } : null;
+}
+
 export function parseAgentEvent(value: unknown): AgentEvent | null {
   if (!isRecord(value)) return null;
 
   switch (value.type) {
-    case "start":
-      return typeof value.runId === "string" ? { type: "start", runId: value.runId } : null;
+    case "start": {
+      if (typeof value.runId !== "string") return null;
+      if (value.provider === undefined) return { type: "start", runId: value.runId };
+      const provider = parseProvider(value.provider);
+      return provider ? { type: "start", runId: value.runId, provider } : null;
+    }
     case "token":
       if (typeof value.text !== "string") return null;
       if (value.stepId === undefined) return { type: "token", text: value.text };

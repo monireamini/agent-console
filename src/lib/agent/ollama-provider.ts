@@ -213,6 +213,7 @@ export function createOllamaProvider(
   { reviewer = false }: OllamaProviderOptions = {},
 ): AgentProvider {
   return {
+    info: { name: "ollama", model: config.model },
     run: (input, { signal, retriever }) => runOllama(config, input, signal, retriever, reviewer),
   };
 }

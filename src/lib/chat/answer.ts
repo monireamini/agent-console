@@ -1,6 +1,6 @@
 // How one answer changes when an agent event arrives. Pure functions, no store and no React,
 // so the browser (live chat) and the server (saved history) can share them.
-import type { AgentEvent, AgentName, Source, ToolArgs } from "@/lib/agent/events";
+import type { AgentEvent, AgentName, ProviderInfo, Source, ToolArgs } from "@/lib/agent/events";
 import { assertNever } from "@/lib/assert-never";
 
 export type AssistantStatus = "streaming" | "done" | "stopped" | "error";
@@ -35,6 +35,8 @@ export type Answer = {
   // Only set on an error that may be tried again.
   retryable?: boolean;
   steps?: TraceStep[];
+  // Who answered. Only set when the stream said so.
+  provider?: ProviderInfo;
 };
 
 function changeStep<T extends Answer>(
@@ -71,7 +73,7 @@ export function stopAnswer<T extends Answer>(answer: T): T {
 export function applyEvent<T extends Answer>(answer: T, event: AgentEvent): T {
   switch (event.type) {
     case "start":
-      return answer;
+      return event.provider ? { ...answer, provider: event.provider } : answer;
     case "step_start":
       return {
         ...answer,

@@ -6,6 +6,7 @@ export function createMockProvider(): AgentProvider {
   const failed = new Set<string>();
 
   return {
+    info: { name: "mock" },
     run: (input, { signal, retriever, idempotencyKey }) =>
       runMockAgent(input, {
         signal,

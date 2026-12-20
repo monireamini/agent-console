@@ -7,6 +7,7 @@ import {
   replayRun,
 } from "@/lib/agent/idempotency-store";
 import { eventsToNdjsonStream } from "@/lib/agent/ndjson";
+import { withProviderInfo } from "@/lib/agent/provider";
 import { selectProvider } from "@/lib/agent/select-provider";
 import { assertNever } from "@/lib/assert-never";
 import { conversations } from "@/lib/conversations/conversation-repository";
@@ -74,9 +75,12 @@ export async function POST(request: Request): Promise<Response> {
   }
 
   const run = () => {
-    const events = provider.run(
-      { prompt },
-      { signal: request.signal, retriever: knowledgeRetriever, idempotencyKey: key },
+    const events = withProviderInfo(
+      provider.run(
+        { prompt },
+        { signal: request.signal, retriever: knowledgeRetriever, idempotencyKey: key },
+      ),
+      provider.info,
     );
     if (!conversationId) return events;
     // Saved when the run ends. The same key gives the same id, so a retry replaces it.
