@@ -8,7 +8,7 @@ describe("runTool", () => {
   it("calculates", async () => {
     const run = await runTool({ name: "calculator", args: { expression: "12*7" } }, undefined, 0);
 
-    expect(run).toEqual({ ok: true, output: "84", forModel: "The calculator says: 84" });
+    expect(run).toEqual({ ok: true, output: "84", forModel: "The calculator says: 12*7 = 84" });
   });
 
   it("tells the model when a calculation has more than one operation", async () => {

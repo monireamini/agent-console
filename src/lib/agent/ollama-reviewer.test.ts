@@ -86,7 +86,7 @@ describe("the Ollama reviewer", () => {
 
     expect(requests).toHaveLength(3);
     const asked = requests[2]?.messages.at(-1)?.content ?? "";
-    expect(asked).toContain("The calculator says: 84");
+    expect(asked).toContain("The calculator says: 12*7 = 84");
     expect(asked).toContain("It is 84.");
     // The tool step is step-1, so the review is step-2.
     expect(textOf(events, "step-2")).toBe("Correct.");

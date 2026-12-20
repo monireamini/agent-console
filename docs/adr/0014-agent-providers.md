@@ -46,3 +46,6 @@ The mock agent is deterministic, but it is not a model. We also want a real loca
 - With `OLLAMA_REVIEWER=1`, a second model call checks the finished answer against what the tools
   returned, and shows as a reviewer step in the trace. It is off by default: it doubles the wait
   on a small model. A failed review does not fail the answer.
+- The calculator result shown to the model and to the reviewer includes the expression
+  (`12*7 = 84`). Without it, the reviewer cannot see that the answer "12*7 is 84" repeats the
+  evidence, and it raised a false alarm.

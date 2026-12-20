@@ -56,7 +56,7 @@ export async function runTool(
         ok: result.ok,
         output: result.output,
         forModel: result.ok
-          ? `The calculator says: ${result.output}`
+          ? `The calculator says: ${expression} = ${result.output}`
           : `The calculator failed: ${result.output}`,
       };
     }

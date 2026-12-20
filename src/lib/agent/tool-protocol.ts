@@ -72,7 +72,7 @@ export function buildExampleMessages(tools: ToolSpec[] = TOOLS): ExampleMessage[
     examples.push(
       { role: "user", content: "What is 8*9?" },
       { role: "assistant", content: `${MARKER} {"name":"calculator","args":{"expression":"8*9"}}` },
-      { role: "user", content: "The calculator says: 72" },
+      { role: "user", content: "The calculator says: 8*9 = 72" },
       { role: "assistant", content: "8*9 is 72." },
     );
   }
