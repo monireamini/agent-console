@@ -9,3 +9,6 @@ next-env.d.ts
 *.log
 
 /coverage
+/test-results
+/playwright-report
+/blob-report

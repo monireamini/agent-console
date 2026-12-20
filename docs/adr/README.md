@@ -23,3 +23,4 @@ A decision is not rewritten. If it changes, a new ADR replaces it and the old on
 - [0014 Agent providers and a prompt-based tool protocol](0014-agent-providers.md)
 - [0015 Rendering markdown in answers](0015-markdown-rendering.md)
 - [0016 Which provider answered](0016-provider-label.md)
+- [0017 Test layers: Jest and Playwright](0017-test-layers.md)
