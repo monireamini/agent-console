@@ -34,3 +34,9 @@ agent. Jest cannot see these.
 - E2E tests are slow (a build and a browser), so we keep them to real user flows, about 15 to 20.
 - CI needs a separate job with a browser install (a later commit).
 - Tests must not depend on server state from another test.
+
+## Update 2026-12-21
+
+The build now runs in `yarn e2e`, before Playwright, and two servers start from it: the mock agent
+on port 3100 and the Ollama provider with a fake Ollama on port 3101. See
+[0018](0018-fake-ollama.md). The rest of this decision stands.

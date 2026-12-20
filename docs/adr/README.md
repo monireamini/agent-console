@@ -24,3 +24,4 @@ A decision is not rewritten. If it changes, a new ADR replaces it and the old on
 - [0015 Rendering markdown in answers](0015-markdown-rendering.md)
 - [0016 Which provider answered](0016-provider-label.md)
 - [0017 Test layers: Jest and Playwright](0017-test-layers.md)
+- [0018 Testing the Ollama provider with a fake Ollama](0018-fake-ollama.md)
