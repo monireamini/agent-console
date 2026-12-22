@@ -1,0 +1,17 @@
+# Not sent to the Docker build: local output, secrets and files the build does not need.
+.git
+.github
+.vscode
+.swc
+docs
+node_modules
+.next
+coverage
+test-results
+playwright-report
+blob-report
+.env*
+*.log
+*.tsbuildinfo
+next-env.d.ts
+**/.DS_Store
