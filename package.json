@@ -17,7 +17,8 @@
     "format:check": "prettier --check .",
     "test": "jest",
     "test:watch": "jest --watch",
-    "e2e": "yarn build && playwright test"
+    "e2e": "yarn build && playwright test",
+    "e2e:ui": "yarn build && playwright test --ui"
   },
   "dependencies": {
     "@fontsource/instrument-sans": "^5.3.1",

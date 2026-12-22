@@ -13,7 +13,7 @@ This is a learning and showcase project, not a production system.
 
 ## Status
 
-Phases 0 (foundation), 1 (streaming), 2 (chat UI), 3 (tools and trace), 4 (errors and retries), 5 (conversation history), 6 (RAG with sources) and 7 (a local model with Ollama) are done. The server
+Phases 0 (foundation), 1 (streaming), 2 (chat UI), 3 (tools and trace), 4 (errors and retries), 5 (conversation history), 6 (RAG with sources), 7 (a local model with Ollama) and 8 (tests with Playwright) are done. The server
 streams the answer of an agent as NDJSON, and the home page is a chat screen with a Zustand store,
 a Stop button and auto-scroll. By default the agent is a mock. With `AGENT_PROVIDER=ollama`, a
 local model answers, uses a calculator and a search of local documents, and an optional reviewer
@@ -21,8 +21,9 @@ agent checks the answer. Tool calls appear as cards in the answer, and the trace
 steps. Answers are shown as markdown, with citation chips, and a small line says who answered. A
 failed answer shows its request id, and a retryable failure is retried or gets a Retry button.
 Your first message creates a saved conversation, and the address becomes `/chats/[id]`.
-Conversations are listed in a sidebar, where they can be opened and deleted. The next phase adds
-end-to-end tests with Playwright.
+Conversations are listed in a sidebar, where they can be opened and deleted. Playwright tests cover
+these flows end to end, with a fake Ollama so that no model is needed. The next phase adds Docker
+and Kubernetes.
 
 1. Streaming `POST /api/chat` with a mock agent (done)
 2. Chat UI, Zustand state and a stop button (done)
@@ -31,7 +32,7 @@ end-to-end tests with Playwright.
 5. Chat history with TanStack Query (done)
 6. RAG `search_docs` tool with sources (done)
 7. A local model with Ollama (done)
-8. End-to-end tests with Playwright
+8. End-to-end tests with Playwright (done)
 9. Docker, Kubernetes (kind) and architecture notes
 
 ## Stack
@@ -44,6 +45,7 @@ end-to-end tests with Playwright.
 - Ollama for an optional local model, `gemma3:4b` by default
 - A small markdown renderer of our own, which never inserts HTML
 - Jest and React Testing Library
+- Playwright for end-to-end tests
 - ESLint and Prettier
 - GitHub Actions for CI, Dependabot for updates
 - Yarn 1 (Classic)
@@ -109,7 +111,54 @@ yarn format         # Prettier, writes changes
 yarn format:check   # Prettier, only checks (used by CI)
 yarn test           # Jest and React Testing Library
 yarn test:watch     # re-run tests on every change
+yarn e2e            # build, then run the Playwright tests (see Testing)
+yarn e2e:ui         # build, then open the Playwright UI to watch and replay tests
 ```
+
+## Testing
+
+There are three layers. The reasons and the rule for choosing are in
+[ADR 0017](docs/adr/0017-test-layers.md).
+
+| Layer                                      | Tool                           | What it proves                           |
+| ------------------------------------------ | ------------------------------ | ---------------------------------------- |
+| Pure logic (reducer, parsers, BM25, tools) | Jest, `node` environment       | the rules are right, fast, no browser    |
+| Components and store wiring                | Jest and React Testing Library | one component works with fake data       |
+| User flows                                 | Playwright, real browser       | browser, server and stream work together |
+
+`yarn test` runs Jest only. Tests sit next to the code they cover.
+
+### End-to-end tests
+
+The tests are in `e2e/`. Install the browser once, then run them:
+
+```bash
+yarn playwright install chromium
+yarn e2e
+```
+
+`yarn e2e` builds the app first, because the tests use the production build. Playwright then starts
+two servers from that build:
+
+| Port   | What                                                                           |
+| ------ | ------------------------------------------------------------------------------ |
+| `3100` | the app with the mock agent, used by most tests                                |
+| `3101` | the app with `AGENT_PROVIDER=ollama` and the reviewer on, for `ollama.spec.ts` |
+| `3200` | a fake Ollama that the Ollama tests start themselves                           |
+
+The fake Ollama plays the replies that each test scripts, and records every request, so the tool
+loop, the repair step, the reviewer, errors and Stop are tested without a model
+([ADR 0018](docs/adr/0018-fake-ollama.md)). The tests run one at a time, because the servers keep
+their state in memory.
+
+To watch the tests, use `yarn e2e:ui`. It opens the Playwright UI, where you can replay each step
+and see the page at that moment. To run one test after a build, use
+`yarn playwright test -g "Stop cuts"`. A single project can be chosen with
+`--project=chromium-ollama`.
+
+CI runs the same tests in a separate job. When it fails, download the `playwright-report` artifact
+from the run, unzip it and open it with `yarn playwright show-report <folder>`. It has the trace of
+every failed test.
 
 ## Debugging
 
@@ -195,10 +244,11 @@ Use `yarn build && yarn start` to see this. In `yarn dev` every page renders on 
 ## Project layout
 
 ```
-.github/workflows/ci.yml   CI: format, lint, types, tests, build
+.github/workflows/ci.yml   CI: format, lint, types, tests, build, and the Playwright tests
 .github/dependabot.yml     weekly updates for packages and actions
 docs/adr/                  architecture decision records
 knowledge/                 markdown documents the agent can search
+e2e/                       Playwright tests, the fake Ollama and the test helpers
 src/app/                   routes: /, /about, /knowledge, /chats/[id]
 src/app/api/               route handlers: /api/health, /api/chat (streaming), /api/conversations
 src/app/globals.css        Tailwind import and design tokens
@@ -218,6 +268,7 @@ eslint.config.mjs          ESLint flat config
 .prettierrc.json           Prettier options and the Tailwind plugin
 jest.config.mjs            Jest config built on next/jest
 jest.setup.ts              loads the jest-dom matchers
+playwright.config.ts       Playwright config: two servers, two projects
 ```
 
 Tests sit next to the code they cover, as `*.test.ts(x)`.
@@ -231,7 +282,7 @@ The reasons behind the main choices are in [docs/adr](docs/adr/README.md).
 Commit messages: `[Phase N] type(scope): subject`, for example
 `[Phase 0] chore: scaffold Next.js`. Each finished phase gets a git tag, for example
 `phase-0-foundation`, `phase-1-streaming`, `phase-2-chat-ui`, `phase-3-trace-and-tools`,
-`phase-4-error-retry`, `phase-5-history`, `phase-6-rag` and `phase-7-ollama`.
+`phase-4-error-retry`, `phase-5-history`, `phase-6-rag`, `phase-7-ollama` and `phase-8-tests`.
 
 ## License
 
