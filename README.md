@@ -13,7 +13,7 @@ This is a learning and showcase project, not a production system.
 
 ## Status
 
-Phases 0 (foundation), 1 (streaming), 2 (chat UI), 3 (tools and trace), 4 (errors and retries), 5 (conversation history), 6 (RAG with sources), 7 (a local model with Ollama) and 8 (tests with Playwright) are done. The server
+Phases 0 (foundation), 1 (streaming), 2 (chat UI), 3 (tools and trace), 4 (errors and retries), 5 (conversation history), 6 (RAG with sources), 7 (a local model with Ollama), 8 (tests with Playwright) and 9 (Docker and Kubernetes) are done. The server
 streams the answer of an agent as NDJSON, and the home page is a chat screen with a Zustand store,
 a Stop button and auto-scroll. By default the agent is a mock. With `AGENT_PROVIDER=ollama`, a
 local model answers, uses a calculator and a search of local documents, and an optional reviewer
@@ -22,8 +22,8 @@ steps. Answers are shown as markdown, with citation chips, and a small line says
 failed answer shows its request id, and a retryable failure is retried or gets a Retry button.
 Your first message creates a saved conversation, and the address becomes `/chats/[id]`.
 Conversations are listed in a sidebar, where they can be opened and deleted. Playwright tests cover
-these flows end to end, with a fake Ollama so that no model is needed. The next phase adds Docker
-and Kubernetes.
+these flows end to end, with a fake Ollama so that no model is needed. The app ships as a container
+image and runs in a local Kubernetes cluster.
 
 1. Streaming `POST /api/chat` with a mock agent (done)
 2. Chat UI, Zustand state and a stop button (done)
@@ -33,7 +33,43 @@ and Kubernetes.
 6. RAG `search_docs` tool with sources (done)
 7. A local model with Ollama (done)
 8. End-to-end tests with Playwright (done)
-9. Docker, Kubernetes (kind) and architecture notes
+9. Docker, Kubernetes (kind) and architecture notes (done)
+
+## Architecture
+
+```mermaid
+flowchart LR
+  ui["Browser<br/>React chat UI, Zustand, TanStack Query"]
+  subgraph cluster["Kubernetes cluster (kind)"]
+    svc["Service"]
+    subgraph pod["One pod: Next.js server"]
+      pages["Pages: static, ISR, SSR"]
+      chat["POST /api/chat"]
+      conv["/api/conversations"]
+      provider{"AgentProvider"}
+      mock["Mock agent"]
+      agent["Ollama agent<br/>tools and reviewer"]
+      search["BM25 retriever<br/>knowledge/"]
+      memory[("In memory<br/>history, idempotency keys")]
+    end
+  end
+  ollama["Ollama, gemma3:4b<br/>outside the cluster"]
+  ui -- "HTTP, NDJSON stream" --> svc
+  svc --> pages
+  svc --> chat
+  svc --> conv
+  pages --> memory
+  conv --> memory
+  chat --> memory
+  chat --> provider
+  provider --> mock
+  provider --> agent
+  mock --> search
+  agent --> search
+  agent -- "HTTP" --> ollama
+```
+
+`yarn dev` and `docker run` run the same server without the cluster around it.
 
 ## Stack
 
@@ -47,6 +83,7 @@ and Kubernetes.
 - Jest and React Testing Library
 - Playwright for end-to-end tests
 - ESLint and Prettier
+- Docker, and Kubernetes with kind
 - GitHub Actions for CI, Dependabot for updates
 - Yarn 1 (Classic)
 
@@ -124,6 +161,23 @@ Ollama and the model stay outside. The reasons are in
 [ADR 0019](docs/adr/0019-container-image.md). CI builds the image, starts it and checks it, without
 publishing it.
 
+## Deploy to Kubernetes
+
+You need Docker, [kind](https://kind.sigs.k8s.io) and kubectl.
+
+```bash
+./k8s/up.sh
+kubectl --context kind-agent-console -n agent-console port-forward service/agent-console 3300:80
+```
+
+Open http://localhost:3300. `up.sh` creates the cluster if needed, builds the image, loads it and
+applies `k8s/app/`. `./k8s/down.sh` deletes the cluster. To use Ollama on your machine, set
+`AGENT_PROVIDER` to `ollama` in `k8s/app/configmap.yaml` and run `up.sh` again.
+
+The app runs as one replica, because history and idempotency keys are in memory. See
+[ADR 0020](docs/adr/0020-kubernetes-deployment.md), [what breaks with two replicas](docs/scaling.md)
+and [debugging in Kubernetes](docs/debugging-kubernetes.md).
+
 ## Scripts
 
 ```bash
@@ -188,7 +242,8 @@ every failed test.
 ## Debugging
 
 `yarn dev --inspect` opens the Node inspector. In VS Code, the launch configs in `.vscode` attach to
-the server ("Attach to Next.js server") or debug the page in Chrome ("Debug Next.js in Chrome").
+the server ("Attach to Next.js server") or debug the page in Chrome ("Debug Next.js in Chrome"). For the cluster, see
+[Debugging in Kubernetes](docs/debugging-kubernetes.md).
 
 ## Streaming API
 
@@ -295,6 +350,8 @@ jest.config.mjs            Jest config built on next/jest
 jest.setup.ts              loads the jest-dom matchers
 playwright.config.ts       Playwright config: two servers, two projects
 Dockerfile                 multi-stage build of the production image
+k8s/                       kind config, Kubernetes manifests, up and down scripts
+src/instrumentation.ts     checks the settings when the server starts
 ```
 
 Tests sit next to the code they cover, as `*.test.ts(x)`.
@@ -308,7 +365,7 @@ The reasons behind the main choices are in [docs/adr](docs/adr/README.md).
 Commit messages: `[Phase N] type(scope): subject`, for example
 `[Phase 0] chore: scaffold Next.js`. Each finished phase gets a git tag, for example
 `phase-0-foundation`, `phase-1-streaming`, `phase-2-chat-ui`, `phase-3-trace-and-tools`,
-`phase-4-error-retry`, `phase-5-history`, `phase-6-rag`, `phase-7-ollama` and `phase-8-tests`.
+`phase-4-error-retry`, `phase-5-history`, `phase-6-rag`, `phase-7-ollama`, `phase-8-tests` and `phase-9-deploy`.
 
 ## License
 
