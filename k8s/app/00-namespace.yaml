@@ -1,0 +1,7 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: agent-console
+  labels:
+    # Kubernetes rejects any pod here that asks for more than the "restricted" rules allow.
+    pod-security.kubernetes.io/enforce: restricted

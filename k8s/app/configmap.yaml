@@ -1,0 +1,10 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: agent-console
+  namespace: agent-console
+data:
+  AGENT_PROVIDER: "mock"
+  # Used only when AGENT_PROVIDER is "ollama": Ollama runs on your machine, not in the cluster.
+  OLLAMA_URL: "http://host.docker.internal:11434"
+  OLLAMA_MODEL: "gemma3:4b"
