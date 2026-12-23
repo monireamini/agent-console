@@ -13,13 +13,13 @@ function notFound(): Response {
 export async function GET(request: Request, { params }: Context): Promise<Response> {
   const { id } = await params;
   const owner = readOwner(request);
-  const conversation = owner ? conversations.get(owner, id) : undefined;
+  const conversation = owner ? await conversations.get(owner, id) : undefined;
   return conversation ? Response.json({ conversation }) : notFound();
 }
 
 export async function DELETE(request: Request, { params }: Context): Promise<Response> {
   const { id } = await params;
   const owner = readOwner(request);
-  const deleted = owner !== undefined && conversations.delete(owner, id);
+  const deleted = owner !== undefined && (await conversations.delete(owner, id));
   return deleted ? new Response(null, { status: 204 }) : notFound();
 }

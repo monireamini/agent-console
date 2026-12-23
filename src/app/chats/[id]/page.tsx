@@ -19,7 +19,7 @@ export default async function ChatPage({ params }: ChatPageProps) {
   const { id } = await params;
   // On the server we read the repository directly, without an HTTP call to ourselves.
   const owner = toOwner((await cookies()).get(OWNER_COOKIE)?.value);
-  const conversation = owner ? conversations.get(owner, id) : undefined;
+  const conversation = owner ? await conversations.get(owner, id) : undefined;
   if (!conversation) notFound();
 
   // A cache for this request only. Its content travels to the browser inside the HTML.

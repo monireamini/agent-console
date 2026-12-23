@@ -2,7 +2,7 @@
  * @jest-environment node
  */
 import type { AgentEvent } from "./events";
-import { createIdempotencyStore } from "./idempotency-store";
+import { createIdempotencyStore, recordRun, replayRun } from "./idempotency-store";
 
 const complete: AgentEvent[] = [{ type: "done", reason: "complete" }];
 const fatal: AgentEvent[] = [{ type: "error", code: "bad_input", message: "No." }];
@@ -55,5 +55,20 @@ describe("idempotency store", () => {
     expect(store.begin("k", "hello").kind).toBe("replay");
     time = 1000;
     expect(store.begin("k", "hello").kind).toBe("run");
+  });
+});
+
+describe("recordRun with a slow save", () => {
+  it("ends only after onEnd has finished", async () => {
+    let saved = false;
+    const events: AgentEvent[] = [{ type: "done", reason: "complete" }];
+
+    const run = recordRun(replayRun(events), async () => {
+      await Promise.resolve();
+      saved = true;
+    });
+    for await (const event of run) expect(event.type).toBe("done");
+
+    expect(saved).toBe(true);
   });
 });

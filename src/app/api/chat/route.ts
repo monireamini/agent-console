@@ -68,7 +68,7 @@ export async function POST(request: Request): Promise<Response> {
 
   const { prompt, conversationId } = parsed.value;
   const owner = readOwner(request);
-  if (conversationId && !(owner && conversations.get(owner, conversationId))) {
+  if (conversationId && !(owner && (await conversations.get(owner, conversationId)))) {
     return fail(404, {
       error: "Conversation not found.",
       code: "conversation_not_found",
@@ -86,8 +86,12 @@ export async function POST(request: Request): Promise<Response> {
     );
     if (!conversationId || !owner) return events;
     // Saved when the run ends. The same key gives the same id, so a retry replaces it.
-    return recordRun(events, (seen) => {
-      conversations.saveExchange(owner, conversationId, toExchange(key ?? requestId, prompt, seen));
+    return recordRun(events, async (seen) => {
+      await conversations.saveExchange(
+        owner,
+        conversationId,
+        toExchange(key ?? requestId, prompt, seen),
+      );
     });
   };
   if (key === null) return stream(run());

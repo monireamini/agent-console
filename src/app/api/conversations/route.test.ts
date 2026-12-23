@@ -23,7 +23,7 @@ describe("/api/conversations", () => {
 
     expect(status).toBe(201);
     expect(cookie).toContain(`${OWNER_COOKIE}=`);
-    const list = await getList(from(cookie)).json();
+    const list = await (await getList(from(cookie))).json();
     expect(list.conversations).toEqual([
       { id: conversation.id, title: "New chat", updatedAt: conversation.updatedAt },
     ]);
@@ -37,7 +37,7 @@ describe("/api/conversations", () => {
     const second = await POST(from(cookie));
 
     expect(second.headers.get("set-cookie")).toContain(cookie);
-    expect((await getList(from(cookie)).json()).conversations).toHaveLength(2);
+    expect((await (await getList(from(cookie))).json()).conversations).toHaveLength(2);
   });
 
   it("hides a conversation from other browsers", async () => {
@@ -48,7 +48,7 @@ describe("/api/conversations", () => {
       expect((await getOne(stranger, context(conversation.id))).status).toBe(404);
       expect((await DELETE(stranger, context(conversation.id))).status).toBe(404);
     }
-    expect((await getList(from()).json()).conversations).toEqual([]);
+    expect((await (await getList(from())).json()).conversations).toEqual([]);
     expect((await getOne(from(cookie), context(conversation.id))).status).toBe(200);
   });
 

@@ -20,6 +20,16 @@ export const TTL_MS = 24 * 60 * 60 * 1000;
 
 type Deps = { now?: () => number; createId?: () => string };
 
+// Async, because a database answers later. The memory version below follows the same contract.
+export type ConversationRepository = {
+  list(owner: string): Promise<ConversationSummary[]>;
+  get(owner: string, id: string): Promise<Conversation | undefined>;
+  create(owner: string): Promise<Conversation>;
+  // Replaces the exchange with the same id, or adds it. False if the conversation is gone.
+  saveExchange(owner: string, conversationId: string, exchange: Exchange): Promise<boolean>;
+  delete(owner: string, id: string): Promise<boolean>;
+};
+
 function titleFrom(prompt: string): string {
   return prompt.replace(/\s+/g, " ").trim().slice(0, MAX_TITLE) || NEW_TITLE;
 }
@@ -27,7 +37,7 @@ function titleFrom(prompt: string): string {
 export function createConversationRepository({
   now = Date.now,
   createId = () => crypto.randomUUID(),
-}: Deps = {}) {
+}: Deps = {}): ConversationRepository {
   const items = new Map<string, { owner: string; conversation: Conversation }>();
 
   // No timer: expired conversations are removed when the repository is next used.
@@ -47,7 +57,7 @@ export function createConversationRepository({
 
   // Everything going in or out is copied, so callers cannot change stored data by accident.
   return {
-    list(owner: string): ConversationSummary[] {
+    async list(owner) {
       removeExpired();
       return [...items.values()]
         .filter((item) => item.owner === owner)
@@ -56,11 +66,11 @@ export function createConversationRepository({
         .map(({ id, title, updatedAt }) => ({ id, title, updatedAt }));
     },
 
-    get(owner: string, id: string): Conversation | undefined {
+    async get(owner, id) {
       return structuredClone(find(owner, id));
     },
 
-    create(owner: string): Conversation {
+    async create(owner) {
       removeExpired();
       const time = now();
       const conversation: Conversation = {
@@ -74,8 +84,7 @@ export function createConversationRepository({
       return structuredClone(conversation);
     },
 
-    // Replaces the exchange with the same id, or adds it. False if the conversation is gone.
-    saveExchange(owner: string, conversationId: string, exchange: Exchange): boolean {
+    async saveExchange(owner, conversationId, exchange) {
       const conversation = find(owner, conversationId);
       if (!conversation) return false;
 
@@ -90,13 +99,11 @@ export function createConversationRepository({
       return true;
     },
 
-    delete(owner: string, id: string): boolean {
+    async delete(owner, id) {
       return find(owner, id) !== undefined && items.delete(id);
     },
   };
 }
-
-export type ConversationRepository = ReturnType<typeof createConversationRepository>;
 
 // Next.js can load a module more than once (route handlers, pages, hot reload).
 // globalThis gives all of them the same repository.

@@ -60,10 +60,11 @@ export function createIdempotencyStore({ ttlMs = IDEMPOTENCY_TTL_MS, now = Date.
   };
 }
 
-// Passes the events through, and reports all of them when the run ends or is cancelled.
+// Passes the events through, and reports all of them when the run ends or is cancelled. It waits for
+// onEnd, so the stream closes only after the history is saved.
 export async function* recordRun(
   events: AsyncIterable<AgentEvent>,
-  onEnd: (seen: AgentEvent[]) => void,
+  onEnd: (seen: AgentEvent[]) => void | Promise<void>,
 ): AsyncGenerator<AgentEvent, void, void> {
   const seen: AgentEvent[] = [];
   try {
@@ -72,7 +73,7 @@ export async function* recordRun(
       yield event;
     }
   } finally {
-    onEnd(seen);
+    await onEnd(seen);
   }
 }
 
