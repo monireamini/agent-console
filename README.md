@@ -6,6 +6,8 @@ A web UI for an LLM agent: it streams the answer, shows every step the agent tak
 from failures. I built it to practice the front-end side of AI products. It is a showcase, not a
 production system.
 
+![A chat with a calculator call, a document search with its sources, and the trace column](docs/images/demo.gif)
+
 - token-by-token streaming with real cancellation
 - tool calls and a step-by-step trace
 - a reviewer agent that checks the answer (multi-agent)
