@@ -1,6 +1,6 @@
 # 0012. Conversation history and server state
 
-- Status: Accepted, updated 2026-12-13
+- Status: Accepted, updated 2026-12-23
 - Date: 2026-12-11
 
 ## Context
@@ -64,3 +64,14 @@ Saving:
 - New chat only opens `/`, so no empty conversations pile up.
 - Creating a conversation is not idempotent: if its response is lost, a retry can leave an empty
   one behind.
+
+## Update 2026-12-23
+
+The app will have a public demo, so visitors must not see each other's chats.
+
+- The first `POST /api/conversations` sets a random id in a cookie: `HttpOnly`, `SameSite=Lax`,
+  and `Secure` behind HTTPS.
+- Every read and write of the repository takes this id. Another browser's conversation answers
+  `404`, the same as a missing one, so an id does not reveal that it exists.
+- This is privacy between visitors, not authentication. Whoever has the cookie sees the chats, and
+  clearing cookies loses them.

@@ -17,54 +17,65 @@ const exchange = (id: string, prompt: string, text: string): Exchange => ({
 
 describe("conversation repository", () => {
   it("creates an empty conversation", () => {
-    expect(setup().create()).toMatchObject({ id: "c1", title: NEW_TITLE, exchanges: [] });
+    expect(setup().create("me")).toMatchObject({ id: "c1", title: NEW_TITLE, exchanges: [] });
   });
 
   it("takes the title from the first prompt", () => {
     const repository = setup();
-    repository.create();
+    repository.create("me");
 
-    repository.saveExchange("c1", exchange("e1", "  What is\n2 + 2?  ", "4"));
-    repository.saveExchange("c1", exchange("e2", "Thanks", "Welcome"));
+    repository.saveExchange("me", "c1", exchange("e1", "  What is\n2 + 2?  ", "4"));
+    repository.saveExchange("me", "c1", exchange("e2", "Thanks", "Welcome"));
 
-    expect(repository.get("c1")?.title).toBe("What is 2 + 2?");
+    expect(repository.get("me", "c1")?.title).toBe("What is 2 + 2?");
   });
 
   it("replaces an exchange with the same id", () => {
     const repository = setup();
-    repository.create();
+    repository.create("me");
 
-    repository.saveExchange("c1", exchange("e1", "Hi", "first"));
-    repository.saveExchange("c1", exchange("e1", "Hi", "second"));
+    repository.saveExchange("me", "c1", exchange("e1", "Hi", "first"));
+    repository.saveExchange("me", "c1", exchange("e1", "Hi", "second"));
 
-    expect(repository.get("c1")?.exchanges).toEqual([exchange("e1", "Hi", "second")]);
+    expect(repository.get("me", "c1")?.exchanges).toEqual([exchange("e1", "Hi", "second")]);
   });
 
   it("lists the most recently changed first", () => {
     const repository = setup();
-    repository.create();
-    repository.create();
+    repository.create("me");
+    repository.create("me");
 
-    repository.saveExchange("c1", exchange("e1", "Hi", "Hello"));
+    repository.saveExchange("me", "c1", exchange("e1", "Hi", "Hello"));
 
-    expect(repository.list().map((item) => item.id)).toEqual(["c1", "c2"]);
+    expect(repository.list("me").map((item) => item.id)).toEqual(["c1", "c2"]);
+  });
+
+  it("keeps owners apart", () => {
+    const repository = setup();
+    repository.create("me");
+
+    expect(repository.list("you")).toEqual([]);
+    expect(repository.get("you", "c1")).toBeUndefined();
+    expect(repository.saveExchange("you", "c1", exchange("e1", "Hi", "Hello"))).toBe(false);
+    expect(repository.delete("you", "c1")).toBe(false);
+    expect(repository.get("me", "c1")?.exchanges).toEqual([]);
   });
 
   it("returns copies", () => {
     const repository = setup();
-    const created = repository.create();
+    const created = repository.create("me");
 
     created.exchanges.push(exchange("e1", "Hi", "Hello"));
 
-    expect(repository.get("c1")?.exchanges).toEqual([]);
+    expect(repository.get("me", "c1")?.exchanges).toEqual([]);
   });
 
   it("does not save into a deleted conversation", () => {
     const repository = setup();
-    repository.create();
+    repository.create("me");
 
-    expect(repository.delete("c1")).toBe(true);
-    expect(repository.saveExchange("c1", exchange("e1", "Hi", "Hello"))).toBe(false);
-    expect(repository.get("c1")).toBeUndefined();
+    expect(repository.delete("me", "c1")).toBe(true);
+    expect(repository.saveExchange("me", "c1", exchange("e1", "Hi", "Hello"))).toBe(false);
+    expect(repository.get("me", "c1")).toBeUndefined();
   });
 });

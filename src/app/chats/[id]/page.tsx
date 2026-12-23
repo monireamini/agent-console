@@ -1,8 +1,10 @@
 import { dehydrate, HydrationBoundary, QueryClient } from "@tanstack/react-query";
+import { cookies } from "next/headers";
 import { notFound } from "next/navigation";
 import { ConversationChat } from "@/components/conversation-chat";
 import { RenderBadge } from "@/components/render-badge";
 import { conversations } from "@/lib/conversations/conversation-repository";
+import { OWNER_COOKIE, toOwner } from "@/lib/conversations/owner";
 import { conversationKeys } from "@/lib/conversations/query-keys";
 import { renderTime } from "@/lib/render-time";
 
@@ -16,7 +18,8 @@ type ChatPageProps = {
 export default async function ChatPage({ params }: ChatPageProps) {
   const { id } = await params;
   // On the server we read the repository directly, without an HTTP call to ourselves.
-  const conversation = conversations.get(id);
+  const owner = toOwner((await cookies()).get(OWNER_COOKIE)?.value);
+  const conversation = owner ? conversations.get(owner, id) : undefined;
   if (!conversation) notFound();
 
   // A cache for this request only. Its content travels to the browser inside the HTML.

@@ -26,21 +26,29 @@ export function createConversationRepository({
   now = Date.now,
   createId = () => crypto.randomUUID(),
 }: Deps = {}) {
-  const items = new Map<string, Conversation>();
+  const items = new Map<string, { owner: string; conversation: Conversation }>();
+
+  // Another owner's conversation looks the same as a missing one.
+  function find(owner: string, id: string): Conversation | undefined {
+    const item = items.get(id);
+    return item?.owner === owner ? item.conversation : undefined;
+  }
 
   // Everything going in or out is copied, so callers cannot change stored data by accident.
   return {
-    list(): ConversationSummary[] {
+    list(owner: string): ConversationSummary[] {
       return [...items.values()]
+        .filter((item) => item.owner === owner)
+        .map((item) => item.conversation)
         .sort((a, b) => b.updatedAt - a.updatedAt)
         .map(({ id, title, updatedAt }) => ({ id, title, updatedAt }));
     },
 
-    get(id: string): Conversation | undefined {
-      return structuredClone(items.get(id));
+    get(owner: string, id: string): Conversation | undefined {
+      return structuredClone(find(owner, id));
     },
 
-    create(): Conversation {
+    create(owner: string): Conversation {
       const time = now();
       const conversation: Conversation = {
         id: createId(),
@@ -49,13 +57,13 @@ export function createConversationRepository({
         updatedAt: time,
         exchanges: [],
       };
-      items.set(conversation.id, conversation);
+      items.set(conversation.id, { owner, conversation });
       return structuredClone(conversation);
     },
 
     // Replaces the exchange with the same id, or adds it. False if the conversation is gone.
-    saveExchange(conversationId: string, exchange: Exchange): boolean {
-      const conversation = items.get(conversationId);
+    saveExchange(owner: string, conversationId: string, exchange: Exchange): boolean {
+      const conversation = find(owner, conversationId);
       if (!conversation) return false;
 
       const copy = structuredClone(exchange);
@@ -69,8 +77,8 @@ export function createConversationRepository({
       return true;
     },
 
-    delete(id: string): boolean {
-      return items.delete(id);
+    delete(owner: string, id: string): boolean {
+      return find(owner, id) !== undefined && items.delete(id);
     },
   };
 }

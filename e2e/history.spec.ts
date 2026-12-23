@@ -31,22 +31,23 @@ test("a reload keeps the chat", async ({ page }) => {
   await expect(agentAnswer(page)).toContainText(MOCK_REPLY_END);
 });
 
-test("the server renders a saved chat", async ({ page, request }) => {
+test("the server renders a saved chat", async ({ page }) => {
   const prompt = uniqueWords("zorkserver", 2);
   const url = await createChat(page, prompt);
 
   // A plain HTTP request runs no JavaScript: the messages are already in the HTML.
-  const html = await (await request.get(url)).text();
+  // page.request sends the cookie of this browser.
+  const html = await (await page.request.get(url)).text();
 
   expect(html).toContain(prompt);
   expect(html).toContain(MOCK_REPLY_END);
 });
 
-test("the chat page is rendered again on every request", async ({ page, request }) => {
+test("the chat page is rendered again on every request", async ({ page }) => {
   const url = await createChat(page, uniqueWords("zorkssr", 2));
 
   async function renderedAt() {
-    const html = await (await request.get(url)).text();
+    const html = await (await page.request.get(url)).text();
     return /SSR, on every request.*?(\d{2}:\d{2}:\d{2} UTC)/s.exec(html)?.[1] ?? null;
   }
 
@@ -75,7 +76,7 @@ test("a saved chat opens from the sidebar", async ({ page }) => {
   await expect(agentAnswer(page)).toContainText(MOCK_REPLY_END);
 });
 
-test("a deleted chat is gone for good", async ({ page, request }) => {
+test("a deleted chat is gone for good", async ({ page }) => {
   const prompt = uniqueWords("zorkdelete", 2);
   await createChat(page, prompt);
   const nav = conversationsNav(page);
@@ -86,6 +87,20 @@ test("a deleted chat is gone for good", async ({ page, request }) => {
   await expect(nav.getByRole("link", { name: prompt, exact: true })).toHaveCount(0);
   await expect(page).toHaveURL("/");
   // The server forgot it too.
-  const list = await (await request.get("/api/conversations")).text();
+  const list = await (await page.request.get("/api/conversations")).text();
   expect(list).not.toContain(prompt);
+});
+
+test("another browser cannot see a chat", async ({ page, browser }) => {
+  const prompt = uniqueWords("zorkprivate", 2);
+  const url = await createChat(page, prompt);
+  // A new context has no cookies, like another person's browser.
+  const stranger = await browser.newContext();
+  const other = await stranger.newPage();
+
+  const response = await other.goto(url);
+
+  expect(response?.status()).toBe(404);
+  await expect(conversationsNav(other).getByRole("link", { name: prompt })).toHaveCount(0);
+  await stranger.close();
 });

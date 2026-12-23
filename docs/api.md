@@ -53,12 +53,17 @@ reasons and limits are in [ADR 0013](adr/0013-retrieval.md).
 | `GET /api/conversations/[id]`    | `200 { conversation }` with its exchanges |
 | `DELETE /api/conversations/[id]` | `204`                                     |
 
-The last two answer `404` with `code: "conversation_not_found"` for an unknown id. History is kept
+The last two answer `404` with `code: "conversation_not_found"` for an unknown id.
+
+Each browser sees only its own conversations. The first `POST` sets an `HttpOnly` cookie with a
+random id, and another browser's conversation also answers `404`. This is not a login.
+
+History is kept
 in the memory of one server process, so a restart empties it. The reasons, and how the browser
 keeps this server data apart from the chat store, are in
 [ADR 0012](adr/0012-conversation-history.md).
 
 ```bash
-curl -s -X POST http://localhost:3000/api/conversations
-curl -s http://localhost:3000/api/conversations
+curl -s -c /tmp/cookies.txt -X POST http://localhost:3000/api/conversations
+curl -s -b /tmp/cookies.txt http://localhost:3000/api/conversations
 ```

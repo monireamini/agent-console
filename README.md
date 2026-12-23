@@ -92,7 +92,7 @@ Ollama, `gemma3:4b` has no native tool calling, so tools use a text protocol:
 
 - One replica: history and idempotency keys are in memory, so a restart empties them
   ([what breaks with two](docs/scaling.md)).
-- No authentication.
+- No accounts or authentication. A cookie keeps each browser’s chats apart.
 - Retrieval is keyword search (BM25), without embeddings.
 - CI builds and checks the image, but does not publish or deploy it.
 - The local model is small: it can make mistakes, and it sees only the current prompt.

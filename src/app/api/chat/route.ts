@@ -12,6 +12,7 @@ import { selectProvider } from "@/lib/agent/select-provider";
 import { assertNever } from "@/lib/assert-never";
 import { conversations } from "@/lib/conversations/conversation-repository";
 import { toExchange } from "@/lib/conversations/exchange";
+import { readOwner } from "@/lib/conversations/owner";
 import { knowledgeRetriever } from "@/lib/rag/knowledge-retriever";
 
 // In memory, so it works for one server process only (ADR 0011).
@@ -66,7 +67,8 @@ export async function POST(request: Request): Promise<Response> {
   }
 
   const { prompt, conversationId } = parsed.value;
-  if (conversationId && !conversations.get(conversationId)) {
+  const owner = readOwner(request);
+  if (conversationId && !(owner && conversations.get(owner, conversationId))) {
     return fail(404, {
       error: "Conversation not found.",
       code: "conversation_not_found",
@@ -82,10 +84,10 @@ export async function POST(request: Request): Promise<Response> {
       ),
       provider.info,
     );
-    if (!conversationId) return events;
+    if (!conversationId || !owner) return events;
     // Saved when the run ends. The same key gives the same id, so a retry replaces it.
     return recordRun(events, (seen) => {
-      conversations.saveExchange(conversationId, toExchange(key ?? requestId, prompt, seen));
+      conversations.saveExchange(owner, conversationId, toExchange(key ?? requestId, prompt, seen));
     });
   };
   if (key === null) return stream(run());
