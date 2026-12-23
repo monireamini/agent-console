@@ -1,7 +1,12 @@
 /**
  * @jest-environment node
  */
-import { createConversationRepository, NEW_TITLE, type Exchange } from "./conversation-repository";
+import {
+  createConversationRepository,
+  NEW_TITLE,
+  TTL_MS,
+  type Exchange,
+} from "./conversation-repository";
 
 function setup() {
   let time = 0;
@@ -59,6 +64,30 @@ describe("conversation repository", () => {
     expect(repository.saveExchange("you", "c1", exchange("e1", "Hi", "Hello"))).toBe(false);
     expect(repository.delete("you", "c1")).toBe(false);
     expect(repository.get("me", "c1")?.exchanges).toEqual([]);
+  });
+
+  it("removes a conversation 24 hours after its last change", () => {
+    let time = 0;
+    const repository = createConversationRepository({ now: () => time, createId: () => "c1" });
+    repository.create("me");
+
+    time = TTL_MS - 1;
+    expect(repository.list("me")).toHaveLength(1);
+    time = TTL_MS;
+    expect(repository.list("me")).toEqual([]);
+    expect(repository.get("me", "c1")).toBeUndefined();
+  });
+
+  it("starts the 24 hours again on a new message", () => {
+    let time = 0;
+    const repository = createConversationRepository({ now: () => time, createId: () => "c1" });
+    repository.create("me");
+
+    time = TTL_MS - 1;
+    repository.saveExchange("me", "c1", exchange("e1", "Hi", "Hello"));
+    time = TTL_MS + 1;
+
+    expect(repository.get("me", "c1")).toBeDefined();
   });
 
   it("returns copies", () => {

@@ -15,6 +15,8 @@ export type ConversationSummary = Pick<Conversation, "id" | "title" | "updatedAt
 
 export const NEW_TITLE = "New chat";
 const MAX_TITLE = 60;
+// A conversation is removed this long after its last change.
+export const TTL_MS = 24 * 60 * 60 * 1000;
 
 type Deps = { now?: () => number; createId?: () => string };
 
@@ -28,8 +30,17 @@ export function createConversationRepository({
 }: Deps = {}) {
   const items = new Map<string, { owner: string; conversation: Conversation }>();
 
+  // No timer: expired conversations are removed when the repository is next used.
+  function removeExpired() {
+    const oldest = now() - TTL_MS;
+    for (const [id, { conversation }] of items) {
+      if (conversation.updatedAt <= oldest) items.delete(id);
+    }
+  }
+
   // Another owner's conversation looks the same as a missing one.
   function find(owner: string, id: string): Conversation | undefined {
+    removeExpired();
     const item = items.get(id);
     return item?.owner === owner ? item.conversation : undefined;
   }
@@ -37,6 +48,7 @@ export function createConversationRepository({
   // Everything going in or out is copied, so callers cannot change stored data by accident.
   return {
     list(owner: string): ConversationSummary[] {
+      removeExpired();
       return [...items.values()]
         .filter((item) => item.owner === owner)
         .map((item) => item.conversation)
@@ -49,6 +61,7 @@ export function createConversationRepository({
     },
 
     create(owner: string): Conversation {
+      removeExpired();
       const time = now();
       const conversation: Conversation = {
         id: createId(),

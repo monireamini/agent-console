@@ -57,6 +57,7 @@ The last two answer `404` with `code: "conversation_not_found"` for an unknown i
 
 Each browser sees only its own conversations. The first `POST` sets an `HttpOnly` cookie with a
 random id, and another browser's conversation also answers `404`. This is not a login.
+A conversation is removed 24 hours after its last message.
 
 History is kept
 in the memory of one server process, so a restart empties it. The reasons, and how the browser

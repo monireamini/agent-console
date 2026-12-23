@@ -75,3 +75,6 @@ The app will have a public demo, so visitors must not see each other's chats.
   `404`, the same as a missing one, so an id does not reveal that it exists.
 - This is privacy between visitors, not authentication. Whoever has the cookie sees the chats, and
   clearing cookies loses them.
+- A conversation is removed 24 hours after its last change, so a public demo does not keep growing.
+  There is no timer: the repository removes expired ones when it is next used. The number of
+  conversations within one day is still not limited.
