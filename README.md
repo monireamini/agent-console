@@ -6,6 +6,11 @@ A web UI for an LLM agent: it streams the answer, shows every step the agent tak
 from failures. I built it to practice the front-end side of AI products. It is a showcase, not a
 production system.
 
+**[Try the live demo](https://agent-console-e1081b29.reverhost.com).** It runs the mock agent, so it
+is free and predictable. On my machine, the same UI runs on a real model with
+[Ollama](#use-a-local-model-optional). Your chats are private to your browser and removed after 24
+hours. The server sleeps when idle, so the first visit can take a moment.
+
 ![A chat with a calculator call, a document search with its sources, and the trace column](docs/images/demo.gif)
 
 - token-by-token streaming with real cancellation
@@ -50,7 +55,7 @@ flowchart LR
       mock["Mock agent"]
       agent["Ollama agent<br/>tools and reviewer"]
       search["BM25 retriever<br/>knowledge/"]
-      memory[("In memory<br/>history, idempotency keys")]
+      memory[("In memory<br/>idempotency keys, history")]
     end
   end
   ollama["Ollama, gemma3:4b<br/>outside the cluster"]
@@ -69,7 +74,8 @@ flowchart LR
   agent -- "HTTP" --> ollama
 ```
 
-`yarn dev` and `docker run` run the same server without the cluster around it.
+`yarn dev` and `docker run` run the same server without the cluster around it. With
+`DATABASE_URL` set, history goes to Postgres instead of memory, which is how the live demo runs.
 
 ## How the agent works
 
@@ -90,8 +96,8 @@ Ollama, `gemma3:4b` has no native tool calling, so tools use a text protocol:
 
 ## Known limits
 
-- One replica: history and idempotency keys are in memory, so a restart empties them
-  ([what breaks with two](docs/scaling.md)).
+- One replica: idempotency keys are in memory ([what breaks with two](docs/scaling.md)).
+- Conversations are removed after 24 hours. Without Postgres, a restart also empties them.
 - No accounts or authentication. A cookie keeps each browser’s chats apart.
 - Retrieval is keyword search (BM25), without embeddings.
 - CI builds and checks the image, but does not publish or deploy it.
@@ -104,6 +110,7 @@ Ollama, `gemma3:4b` has no native tool calling, so tools use a text protocol:
 - Tailwind CSS v4 with design tokens
 - Zustand for client state
 - TanStack Query for server state (the conversation list and history)
+- Postgres with `pg` for history (optional)
 - Ollama for an optional local model, `gemma3:4b` by default
 - A small markdown renderer of our own, which never inserts HTML
 - Jest and React Testing Library
@@ -133,6 +140,15 @@ AGENT_PROVIDER=ollama yarn dev
 
 The first request is slow while Ollama loads the model. See
 [ADR 0014](docs/adr/0014-agent-providers.md).
+
+## Keep history in Postgres (optional)
+
+```bash
+docker run -d --name agent-console-db -e POSTGRES_PASSWORD=postgres -p 5433:5432 postgres:17-alpine
+DATABASE_URL=postgresql://postgres:postgres@127.0.0.1:5433/postgres yarn dev
+```
+
+The app creates its tables on first use. See [ADR 0021](docs/adr/0021-postgres-history.md).
 
 ## Docker
 
@@ -187,7 +203,8 @@ There are three layers. The reasons and the rule for choosing are in
 | Components and store wiring                | Jest and React Testing Library | one component works with fake data       |
 | User flows                                 | Playwright, real browser       | browser, server and stream work together |
 
-`yarn test` runs Jest only. Tests sit next to the code they cover.
+`yarn test` runs Jest only. Tests sit next to the code they cover. Set `TEST_DATABASE_URL` to run
+the repository tests against Postgres too, as CI does.
 
 ### End-to-end tests
 

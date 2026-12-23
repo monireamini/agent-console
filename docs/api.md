@@ -60,7 +60,8 @@ random id, and another browser's conversation also answers `404`. This is not a 
 A conversation is removed 24 hours after its last message.
 
 History is kept
-in the memory of one server process, so a restart empties it. The reasons, and how the browser
+in Postgres when `DATABASE_URL` is set. Otherwise it is in the memory of one server process, and a
+restart empties it. The reasons, and how the browser
 keeps this server data apart from the chat store, are in
 [ADR 0012](adr/0012-conversation-history.md).
 
