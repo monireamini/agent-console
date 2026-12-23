@@ -98,3 +98,31 @@ jobs:
             test-results/
           if-no-files-found: ignore
           retention-days: 7
+
+  # Builds the container image (nothing is pushed) and checks that it really starts.
+  image:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Check out the code
+        uses: actions/checkout@v7
+
+      - name: Build the image
+        run: docker build -t agent-console:ci .
+
+      - name: Start the container
+        run: docker run -d --name agent-console -p 3000:3000 agent-console:ci
+
+      - name: Check the health endpoint
+        run: curl -fsS --retry 30 --retry-delay 1 --retry-all-errors http://127.0.0.1:3000/api/health
+
+      - name: Check that the documents are in the image
+        run: |
+          curl -fsS -X POST http://127.0.0.1:3000/api/chat \
+            -H "Content-Type: application/json" \
+            -d '{"prompt":"How does cancellation work?"}' > stream.ndjson
+          grep '"sources"' stream.ndjson
+
+      - name: Show the server log of a failed run
+        if: failure()
+        run: docker logs agent-console

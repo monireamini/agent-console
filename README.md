@@ -99,6 +99,31 @@ it sees only the current prompt, not the earlier messages. See
    the tools returned. It catches invented facts, not all mistakes: it checks the answer against
    the sources, not against the question.
 
+## Docker
+
+```bash
+docker build -t agent-console .
+docker run --rm -p 3000:3000 agent-console
+```
+
+This runs the mock agent. To use Ollama on your own machine, start it first, then:
+
+```bash
+docker run --rm -p 3000:3000 \
+  -e AGENT_PROVIDER=ollama \
+  -e OLLAMA_URL=http://host.docker.internal:11434 \
+  agent-console
+```
+
+Inside a container, `127.0.0.1` is the container itself. `host.docker.internal` is the name Docker
+Desktop gives your machine. On Linux, add `--add-host=host.docker.internal:host-gateway`, and make
+Ollama listen on an address that the container can reach (`OLLAMA_HOST`).
+
+The image holds only the server, the static assets and `knowledge/`, and runs as a non-root user.
+Ollama and the model stay outside. The reasons are in
+[ADR 0019](docs/adr/0019-container-image.md). CI builds the image, starts it and checks it, without
+publishing it.
+
 ## Scripts
 
 ```bash
@@ -244,7 +269,7 @@ Use `yarn build && yarn start` to see this. In `yarn dev` every page renders on 
 ## Project layout
 
 ```
-.github/workflows/ci.yml   CI: format, lint, types, tests, build, and the Playwright tests
+.github/workflows/ci.yml   CI: format, lint, types, tests, build, Playwright, and the image
 .github/dependabot.yml     weekly updates for packages and actions
 docs/adr/                  architecture decision records
 knowledge/                 markdown documents the agent can search
@@ -269,6 +294,7 @@ eslint.config.mjs          ESLint flat config
 jest.config.mjs            Jest config built on next/jest
 jest.setup.ts              loads the jest-dom matchers
 playwright.config.ts       Playwright config: two servers, two projects
+Dockerfile                 multi-stage build of the production image
 ```
 
 Tests sit next to the code they cover, as `*.test.ts(x)`.
