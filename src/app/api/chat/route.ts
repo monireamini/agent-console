@@ -87,11 +87,16 @@ export async function POST(request: Request): Promise<Response> {
     if (!conversationId || !owner) return events;
     // Saved when the run ends. The same key gives the same id, so a retry replaces it.
     return recordRun(events, async (seen) => {
-      await conversations.saveExchange(
-        owner,
-        conversationId,
-        toExchange(key ?? requestId, prompt, seen),
-      );
+      // The answer is already on its way, so a failed save is logged, not sent.
+      try {
+        await conversations.saveExchange(
+          owner,
+          conversationId,
+          toExchange(key ?? requestId, prompt, seen),
+        );
+      } catch (error) {
+        log(requestId, `save failed: ${error instanceof Error ? error.message : String(error)}`);
+      }
     });
   };
   if (key === null) return stream(run());

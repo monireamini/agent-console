@@ -1,5 +1,11 @@
-// Saved chat history, in the memory of one server process (ADR 0012).
+// Saved chat history: in Postgres when DATABASE_URL is set (ADR 0021), or else in the memory of
+// one server process (ADR 0012).
+import { Pool } from "pg";
 import type { Answer } from "@/lib/chat/answer";
+import { createPostgresRepository } from "./postgres-repository";
+import { NEW_TITLE, TTL_MS, titleFrom } from "./rules";
+
+export { NEW_TITLE, TTL_MS };
 
 export type Exchange = { id: string; prompt: string; answer: Answer };
 
@@ -13,11 +19,6 @@ export type Conversation = {
 
 export type ConversationSummary = Pick<Conversation, "id" | "title" | "updatedAt">;
 
-export const NEW_TITLE = "New chat";
-const MAX_TITLE = 60;
-// A conversation is removed this long after its last change.
-export const TTL_MS = 24 * 60 * 60 * 1000;
-
 type Deps = { now?: () => number; createId?: () => string };
 
 // Async, because a database answers later. The memory version below follows the same contract.
@@ -29,10 +30,6 @@ export type ConversationRepository = {
   saveExchange(owner: string, conversationId: string, exchange: Exchange): Promise<boolean>;
   delete(owner: string, id: string): Promise<boolean>;
 };
-
-function titleFrom(prompt: string): string {
-  return prompt.replace(/\s+/g, " ").trim().slice(0, MAX_TITLE) || NEW_TITLE;
-}
 
 export function createConversationRepository({
   now = Date.now,
@@ -105,8 +102,18 @@ export function createConversationRepository({
   };
 }
 
+function fromEnvironment(): ConversationRepository {
+  const url = process.env.DATABASE_URL;
+  if (!url) return createConversationRepository();
+
+  const pool = new Pool({ connectionString: url, connectionTimeoutMillis: 5000 });
+  // Without a listener, an error on an idle connection would stop the server.
+  pool.on("error", (error) => console.error("[db]", error.message));
+  return createPostgresRepository(pool);
+}
+
 // Next.js can load a module more than once (route handlers, pages, hot reload).
 // globalThis gives all of them the same repository.
 const shared = globalThis as typeof globalThis & { conversations?: ConversationRepository };
 
-export const conversations = (shared.conversations ??= createConversationRepository());
+export const conversations = (shared.conversations ??= fromEnvironment());
