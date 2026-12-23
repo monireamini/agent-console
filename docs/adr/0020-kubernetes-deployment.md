@@ -26,3 +26,9 @@ conversation history, the idempotency keys and the search index live in the memo
 - The root filesystem stays writable, because the `/knowledge` page writes to `.next` when it
   revalidates.
 - There is no Ingress: the app is reached with `kubectl port-forward`.
+
+## Update (2026-12-23)
+
+An unknown `AGENT_PROVIDER` used to fail only on the first chat request, in a pod that looked
+healthy. `src/instrumentation.ts` now checks it at startup and exits. With `Recreate`, a bad value
+takes the app down at once: visible, but with no old pod to fall back to.
