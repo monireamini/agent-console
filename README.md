@@ -100,7 +100,8 @@ Ollama, `gemma3:4b` has no native tool calling, so tools use a text protocol:
 - Conversations are removed after 24 hours. Without Postgres, a restart also empties them.
 - No accounts or authentication. A cookie keeps each browser’s chats apart.
 - Retrieval is keyword search (BM25), without embeddings.
-- CI builds and checks the image, but does not publish or deploy it.
+- CI deploys `main` to the live demo after all checks pass. It does not push the image to a registry
+  or deploy to Kubernetes.
 - The local model is small: it can make mistakes, and it sees only the current prompt.
 
 ## Stack

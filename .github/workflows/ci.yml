@@ -7,7 +7,8 @@ on:
 
 concurrency:
   group: ci-${{ github.ref }}
-  cancel-in-progress: true
+  # A newer push replaces an old pull request run, but never stops a run on main in mid-deploy.
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 permissions:
   contents: read
@@ -138,3 +139,26 @@ jobs:
       - name: Show the server log of a failed run
         if: failure()
         run: docker logs agent-console
+
+  # Puts main on the live demo, only after every other job passed.
+  deploy:
+    needs: [verify, e2e, image]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Check out the code
+        uses: actions/checkout@v7
+
+      - name: Install the Reverhost CLI
+        run: curl -fsSL https://reverhost.com/install.sh | sh
+
+      - name: Deploy
+        run: '"$HOME/.reverhost/bin/rever" deploy --app agent-console-e1081b29'
+        env:
+          REVER_TOKEN: ${{ secrets.REVER_TOKEN }}
+
+      - name: Check the live app
+        run: >-
+          curl -fsS --retry 30 --retry-delay 2 --retry-all-errors
+          https://agent-console-e1081b29.reverhost.com/api/health
