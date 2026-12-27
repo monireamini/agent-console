@@ -46,12 +46,10 @@ export function ConversationSidebar() {
   });
 
   return (
-    <nav
-      aria-label="Conversations"
-      className="hidden min-h-0 flex-1 overflow-y-auto text-sm md:block"
-    >
+    <nav aria-label="Conversations" className="min-h-0 flex-1 overflow-y-auto text-sm">
       <button
         type="button"
+        data-closes-drawer
         // The chat is created by the first message, so no empty chats pile up.
         onClick={() => router.push("/")}
         className="mb-3 flex w-full items-center gap-2 rounded-chip px-2 py-1 text-left hover:bg-chip"

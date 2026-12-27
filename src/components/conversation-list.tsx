@@ -57,12 +57,12 @@ export function ConversationList({
           >
             {title}
           </Link>
-          {/* Shown on hover or keyboard focus. Opacity, not display, keeps it focusable. */}
+          {/* Shown on hover or keyboard focus, and always on a phone, which has no hover. */}
           <button
             type="button"
             aria-label={`Delete ${title}`}
             onClick={() => onDelete(id)}
-            className="absolute top-1/2 right-1 -translate-y-1/2 rounded-chip p-1 text-muted opacity-0 group-focus-within:opacity-100 group-hover:opacity-100 hover:text-ink"
+            className="absolute top-1/2 right-1 -translate-y-1/2 rounded-chip p-1 text-muted opacity-0 group-focus-within:opacity-100 group-hover:opacity-100 hover:text-ink max-md:opacity-100"
           >
             <svg
               aria-hidden="true"
