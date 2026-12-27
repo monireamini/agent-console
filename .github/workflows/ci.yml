@@ -153,12 +153,24 @@ jobs:
       - name: Install the Reverhost CLI
         run: curl -fsSL https://reverhost.com/install.sh | sh
 
+      # Uploaded with the app, so the page can show which commit it runs.
+      - name: Write the commit id
+        run: |
+          echo "{ \"sha\": \"$GITHUB_SHA\" }" > src/lib/commit.json
+
       - name: Deploy
         run: '"$HOME/.reverhost/bin/rever" deploy --project agent-console-58a5bdc0 --app agent-console-e1081b29'
         env:
           REVER_TOKEN: ${{ secrets.REVER_TOKEN }}
 
-      - name: Check the live app
-        run: >-
-          curl -fsS --retry 30 --retry-delay 2 --retry-all-errors
-          https://agent-console-e1081b29.reverhost.com/api/health
+      # The old version can still answer, so look for this commit on the page.
+      - name: Check that the live app runs this commit
+        run: |
+          for attempt in $(seq 30); do
+            if curl -fsS https://agent-console-e1081b29.reverhost.com/ | grep -q "commit/$GITHUB_SHA"; then
+              exit 0
+            fi
+            sleep 5
+          done
+          echo "The live app does not show this commit." >&2
+          exit 1

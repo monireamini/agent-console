@@ -45,6 +45,7 @@ Dockerfile                 multi-stage build of the production image
 k8s/                       kind config, Kubernetes manifests, up and down scripts
 src/instrumentation.ts     checks the settings when the server starts
 src/instrumentation-node.ts  the Node.js part of those checks
+src/lib/commit.json        the commit shown under the app name, written by CI on deploy
 ```
 
 Tests sit next to the code they cover, as `*.test.ts(x)`.
