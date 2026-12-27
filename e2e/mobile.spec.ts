@@ -20,3 +20,16 @@ test("on a phone the conversations are in a drawer", async ({ page }) => {
   await expect(page).toHaveURL("/");
   await expect(conversationsNav(page)).toBeHidden();
 });
+
+test("on a phone the trace of an answer opens as a sheet", async ({ page }) => {
+  await page.goto("/");
+  await sendMessage(page, "what is 31 * 3?");
+  await expect(agentAnswer(page)).toContainText("93");
+
+  await agentAnswer(page).getByRole("button", { name: "View trace" }).click();
+  const sheet = page.getByRole("dialog", { name: "Trace" });
+  await expect(sheet).toContainText("calculator");
+
+  await page.keyboard.press("Escape");
+  await expect(sheet).toBeHidden();
+});

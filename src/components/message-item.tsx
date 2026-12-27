@@ -5,7 +5,15 @@ import { ThinkingDots } from "./thinking-dots";
 import { ToolCallCard } from "./tool-call-card";
 
 // Presentational: it only turns one message into markup. No state, no store.
-export function MessageItem({ message, onRetry }: { message: ChatMessage; onRetry?: () => void }) {
+export function MessageItem({
+  message,
+  onRetry,
+  onShowTrace,
+}: {
+  message: ChatMessage;
+  onRetry?: () => void;
+  onShowTrace?: () => void;
+}) {
   if (message.role === "user") {
     return (
       <article
@@ -17,12 +25,21 @@ export function MessageItem({ message, onRetry }: { message: ChatMessage; onRetr
     );
   }
 
-  return <AssistantItem message={message} onRetry={onRetry} />;
+  return <AssistantItem message={message} onRetry={onRetry} onShowTrace={onShowTrace} />;
 }
 
 // The agent answer has no border or bubble: just text, tool-call cards when the agent used
 // tools, and a small status line when needed.
-function AssistantItem({ message, onRetry }: { message: AssistantMessage; onRetry?: () => void }) {
+function AssistantItem({
+  message,
+  onRetry,
+  onShowTrace,
+}: {
+  message: AssistantMessage;
+  onRetry?: () => void;
+  onShowTrace?: () => void;
+}) {
+  const hasTrace = Boolean(message.steps?.length || message.requestId);
   const attempts = message.attempts ?? 1;
   const hasText = message.text !== "";
   const reviewed = message.steps?.some((step) => step.agent === "reviewer") ?? false;
@@ -66,6 +83,16 @@ function AssistantItem({ message, onRetry }: { message: AssistantMessage; onRetr
             </button>
           )}
         </div>
+      )}
+      {onShowTrace && hasTrace && (
+        // Only where the trace column is hidden.
+        <button
+          type="button"
+          onClick={onShowTrace}
+          className="block rounded-chip border border-line px-3 py-1 text-xs text-muted hover:text-ink lg:hidden"
+        >
+          View trace
+        </button>
       )}
     </article>
   );

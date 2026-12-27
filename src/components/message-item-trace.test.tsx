@@ -52,3 +52,22 @@ describe("MessageItem with tool calls", () => {
     expect(screen.queryByRole("group")).not.toBeInTheDocument();
   });
 });
+
+describe("MessageItem trace button", () => {
+  const answer = { id: "a1", role: "assistant", text: "Hi", status: "done" } as const;
+
+  it("is there when the answer has a trace", () => {
+    const onShowTrace = jest.fn();
+    render(<MessageItem message={{ ...answer, requestId: "req-1" }} onShowTrace={onShowTrace} />);
+
+    screen.getByRole("button", { name: "View trace" }).click();
+
+    expect(onShowTrace).toHaveBeenCalled();
+  });
+
+  it("is missing when there is nothing to show", () => {
+    render(<MessageItem message={answer} onShowTrace={() => undefined} />);
+
+    expect(screen.queryByRole("button", { name: "View trace" })).not.toBeInTheDocument();
+  });
+});

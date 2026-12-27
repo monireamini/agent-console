@@ -11,9 +11,10 @@ type MessageListProps = {
   messages: ChatMessage[];
   retryableId?: string | null;
   onRetry?: (messageId: string) => void;
+  onShowTrace?: (messageId: string) => void;
 };
 
-export function MessageList({ messages, retryableId, onRetry }: MessageListProps) {
+export function MessageList({ messages, retryableId, onRetry, onShowTrace }: MessageListProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const stickToBottom = useRef(true);
   const previousCount = useRef(0);
@@ -60,6 +61,7 @@ export function MessageList({ messages, retryableId, onRetry }: MessageListProps
           key={message.id}
           message={message}
           onRetry={onRetry && message.id === retryableId ? () => onRetry(message.id) : undefined}
+          onShowTrace={onShowTrace && (() => onShowTrace(message.id))}
         />
       ))}
     </div>
