@@ -79,10 +79,7 @@ export async function POST(request: Request): Promise<Response> {
 
   const run = () => {
     const events = withProviderInfo(
-      provider.run(
-        { prompt },
-        { signal: request.signal, retriever, idempotencyKey: key },
-      ),
+      provider.run({ prompt }, { signal: request.signal, retriever, idempotencyKey: key }),
       provider.info,
     );
     if (!conversationId || !owner) return events;

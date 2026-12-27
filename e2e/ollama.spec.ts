@@ -87,6 +87,8 @@ test("a search gives sources, and the reviewer can flag a sentence", async ({ pa
   await expect(answer.getByRole("button", { name: "Show source 1" })).toBeVisible();
   await expect(trace(page)).toContainText("Not in the evidence: S1");
 
+  // The search went through embeddings, not the keyword fallback.
+  expect(fake.embedded).toContain("search_query: cancellation");
   expect(fake.lastUser(1)).toContain("Search results");
   expect(fake.lastUser(2)).toContain("Evidence:");
   expect(fake.lastUser(2)).toContain("S1: A user can stop an answer while it is streaming [1].");

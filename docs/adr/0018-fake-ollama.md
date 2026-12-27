@@ -33,3 +33,8 @@ that in a test: it is slow, its replies change, and it does not run in CI.
   does the right thing for each reply the model can give.
 - If Ollama changes its stream format, the fake and the client must change together.
 - Two app servers use more memory, and `yarn playwright test` alone needs an earlier build.
+
+## Update
+
+The fake also answers `/api/embed` with word-count vectors, so the e2e search uses embeddings
+(ADR 0022). It tests the wiring, not the quality of the search.

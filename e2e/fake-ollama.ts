@@ -1,4 +1,4 @@
-// A small fake of Ollama's /api/chat for the tests (ADR 0018). It runs in the test process, plays
+// A small fake of Ollama's /api/chat and /api/embed for the tests (ADR 0018). It runs in the test process, plays
 // the replies a test scripted, and records every request the app sent. No model is needed.
 import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
 
@@ -36,6 +36,8 @@ export type FakeOllama = {
   readonly unscripted: number;
   // Scripted replies that were never asked for.
   readonly remaining: number;
+  // Every text the app asked to embed.
+  readonly embedded: string[];
   script(...entries: Script[]): void;
   reset(): void;
   // The last "user" message of request number `index`, or "" when there is no such request.
@@ -55,13 +57,34 @@ const pause = () => new Promise<void>((resolve) => setTimeout(resolve, 15));
 const line = (content: string, done: boolean) =>
   `${JSON.stringify({ model: "fake-model", message: { role: "assistant", content }, done })}\n`;
 
+// Not a real embedding: it counts words, so texts that share words point the same way.
+function fakeVector(text: string): number[] {
+  const vector = new Array<number>(256).fill(0);
+  for (const word of text.toLowerCase().match(/[a-z]+/g) ?? []) {
+    let hash = 0;
+    for (const letter of word) hash = (hash * 31 + letter.charCodeAt(0)) % vector.length;
+    vector[hash] = (vector[hash] ?? 0) + 1;
+  }
+  return vector;
+}
+
 export async function startFakeOllama(port: number): Promise<FakeOllama> {
   let queue: Script[] = [];
   let requests: ChatRequest[] = [];
   let aborted = 0;
   let unscripted = 0;
+  let embedded: string[] = [];
 
   async function handle(request: IncomingMessage, response: ServerResponse) {
+    // Embeddings need no script: the same text always gives the same vector.
+    if (request.method === "POST" && request.url === "/api/embed") {
+      const { input } = JSON.parse(await readBody(request)) as { input: string[] };
+      embedded.push(...input);
+      response.writeHead(200, { "Content-Type": "application/json" });
+      response.end(JSON.stringify({ embeddings: input.map(fakeVector) }));
+      return;
+    }
+
     if (request.method !== "POST" || request.url !== "/api/chat") {
       response.writeHead(404).end();
       return;
@@ -127,6 +150,9 @@ export async function startFakeOllama(port: number): Promise<FakeOllama> {
     get remaining() {
       return queue.length;
     },
+    get embedded() {
+      return embedded;
+    },
     script(...entries) {
       queue = [...entries];
     },
@@ -135,6 +161,7 @@ export async function startFakeOllama(port: number): Promise<FakeOllama> {
       requests = [];
       aborted = 0;
       unscripted = 0;
+      embedded = [];
     },
     lastUser(index) {
       const messages = requests[index]?.messages ?? [];
