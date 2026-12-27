@@ -1,6 +1,6 @@
 # 0012. Conversation history and server state
 
-- Status: Accepted, updated 2026-12-23
+- Status: Accepted. Storage and privacy changed later, see the Updates at the end
 - Date: 2026-12-11
 
 ## Context
@@ -50,6 +50,8 @@ Saving:
 
 ## Consequences
 
+As first decided. The first two points no longer hold, see the Updates.
+
 - A restart loses the history, and several replicas would each have their own. A database is the
   fix for both.
 - There are no users: everyone who can reach the server sees every conversation.
@@ -78,3 +80,8 @@ The app will have a public demo, so visitors must not see each other's chats.
 - A conversation is removed 24 hours after its last change, so a public demo does not keep growing.
   There is no timer: the repository removes expired ones when it is next used. The number of
   conversations within one day is still not limited.
+
+## Update 2026-12-24
+
+With `DATABASE_URL` set, the history is kept in Postgres and survives restarts
+([0021](0021-postgres-history.md)). Without it, it is still in memory.

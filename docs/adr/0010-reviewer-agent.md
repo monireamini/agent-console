@@ -33,5 +33,6 @@ token to the answer. We need a way to tell whose text a token is.
   the answer. Client and server are one app and ship together, so this is fine for now. If they
   ever ship separately, we need a protocol version.
 - The trace is now the place for the own output of each agent. On screens below the `lg`
-  breakpoint the trace column is hidden, so the review is not visible there yet.
+  breakpoint the trace column is hidden. ~~So the review is not visible there yet.~~ Each answer
+  now has a "View trace" button that opens the trace as a sheet.
 - Any future agent can write text the same way, with no new event type.

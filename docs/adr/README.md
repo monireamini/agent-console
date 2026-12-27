@@ -7,6 +7,9 @@ Each file has four parts: Status, Context, Decision, Consequences.
 A decision is not rewritten. If it changes, a new ADR replaces it and the old one is marked
 "Superseded".
 
+An ADR records a decision as it was made. If something changed later, an **Update** section at the
+end says so, and it wins over the text above it.
+
 - [0001 Next.js App Router, Server Components by default](0001-nextjs-app-router.md)
 - [0002 Strict TypeScript](0002-strict-typescript.md)
 - [0003 Tailwind CSS v4 with design tokens](0003-tailwind-design-tokens.md)

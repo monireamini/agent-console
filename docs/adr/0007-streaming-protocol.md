@@ -42,6 +42,11 @@ and newline-delimited JSON (NDJSON) over a normal `fetch` response.
 - No automatic reconnect or resume, and no event ids. Phase 4 adds retry with request ids and
   idempotency keys.
 - Some proxies can still buffer a response in spite of the headers. This needs checking again in
-  Phase 9, behind a real ingress.
+  Phase 9, behind a real ingress. (Not checked, see the Update below.)
 - The event format is a contract between server and client. Changing it needs a new event type or a
   protocol version.
+
+## Update 2026-12-27
+
+The Kubernetes setup has no Ingress ([0020](0020-kubernetes-deployment.md)), so buffering behind
+one was never checked. [0009](0009-trace-events.md) added more event types.

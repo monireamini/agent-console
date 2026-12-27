@@ -12,8 +12,8 @@ the request. The project should also show these differences clearly.
 
 - `/` and `/about` are static. `/` has a client island (the composer).
 - `/knowledge` uses ISR with `revalidate = 60`.
-- `/chats/[id]` is rendered on the server for every request (`force-dynamic`). A slow part streams in
-  behind `<Suspense>`.
+- `/chats/[id]` is rendered on the server for every request (`force-dynamic`).
+  ~~A slow part streams in behind `<Suspense>`.~~ Removed in Phase 5, see the Update below.
 - `/api/health` is always dynamic, so a health probe reflects the real state of the app.
 - Each page shows its rendering mode and render time, so the behavior can be checked in the browser.
 
