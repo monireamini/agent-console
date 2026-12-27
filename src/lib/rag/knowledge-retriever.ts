@@ -1,6 +1,9 @@
 import { createBm25Retriever } from "./bm25";
 import type { Chunk } from "./chunker";
+import { createEmbeddingRetriever } from "./embedding-retriever";
+import { createFallbackRetriever } from "./fallback-retriever";
 import { loadChunks } from "./load-chunks";
+import { createOllamaEmbedder } from "./ollama-embedder";
 import type { Retriever } from "./retriever";
 
 // Turns the chunks into something searchable. Embeddings need a model call, so it may be async.
@@ -29,3 +32,14 @@ export function createLazyRetriever(
 }
 
 export const knowledgeRetriever = createLazyRetriever(loadChunks);
+
+// With Ollama, search by meaning (ADR 0022). Without a model, search by keywords.
+export function selectRetriever(env: Record<string, string | undefined>): Retriever {
+  if (env.AGENT_PROVIDER?.trim() !== "ollama") return knowledgeRetriever;
+
+  const baseUrl = env.OLLAMA_URL?.trim() || "http://127.0.0.1:11434";
+  const embeddings = createLazyRetriever(loadChunks, (chunks) =>
+    createEmbeddingRetriever(chunks, createOllamaEmbedder({ baseUrl })),
+  );
+  return createFallbackRetriever(embeddings, knowledgeRetriever);
+}

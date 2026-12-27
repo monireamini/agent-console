@@ -13,12 +13,13 @@ import { assertNever } from "@/lib/assert-never";
 import { conversations } from "@/lib/conversations/conversation-repository";
 import { toExchange } from "@/lib/conversations/exchange";
 import { readOwner } from "@/lib/conversations/owner";
-import { knowledgeRetriever } from "@/lib/rag/knowledge-retriever";
+import { selectRetriever } from "@/lib/rag/knowledge-retriever";
 
 // In memory, so it works for one server process only (ADR 0011).
 const idempotency = createIdempotencyStore();
 // AGENT_PROVIDER chooses who answers (ADR 0014).
 const provider = selectProvider(process.env.AGENT_PROVIDER);
+const retriever = selectRetriever(process.env);
 
 type ErrorBody = { error: string; code?: string; retryable?: boolean };
 
@@ -80,7 +81,7 @@ export async function POST(request: Request): Promise<Response> {
     const events = withProviderInfo(
       provider.run(
         { prompt },
-        { signal: request.signal, retriever: knowledgeRetriever, idempotencyKey: key },
+        { signal: request.signal, retriever, idempotencyKey: key },
       ),
       provider.info,
     );

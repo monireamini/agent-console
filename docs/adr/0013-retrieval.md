@@ -35,3 +35,7 @@ without a model or a database.
 - Word forms differ: "retry" does not find "retries".
 - After a document changes, the `/knowledge` page updates within a minute, but the search index
   stays old until the server restarts.
+
+## Update
+
+With Ollama, search now uses embeddings, and BM25 is the fallback ([ADR 0022](0022-embeddings.md)).

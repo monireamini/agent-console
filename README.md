@@ -54,7 +54,7 @@ flowchart LR
       provider{"AgentProvider"}
       mock["Mock agent"]
       agent["Ollama agent<br/>tools and reviewer"]
-      search["BM25 retriever<br/>knowledge/"]
+      search["Retriever: BM25 or embeddings<br/>knowledge/"]
       memory[("In memory<br/>idempotency keys, history")]
     end
   end
@@ -99,7 +99,8 @@ Ollama, `gemma3:4b` has no native tool calling, so tools use a text protocol:
 - One replica: idempotency keys are in memory ([what breaks with two](docs/scaling.md)).
 - Conversations are removed after 24 hours. Without Postgres, a restart also empties them.
 - No accounts or authentication. A cookie keeps each browser’s chats apart.
-- Retrieval is keyword search (BM25), without embeddings.
+- Embeddings are used only with Ollama. The demo uses keyword search (BM25). Vectors are kept in
+  memory and computed again after a restart.
 - CI deploys `main` to the live demo after all checks pass. It does not push the image to a registry
   or deploy to Kubernetes.
 - The local model is small: it can make mistakes, and it sees only the current prompt.
@@ -129,6 +130,7 @@ Tests and CI use no model. To use a real one, install
 ```bash
 ollama serve
 ollama pull gemma3:4b
+ollama pull nomic-embed-text
 AGENT_PROVIDER=ollama yarn dev
 ```
 
@@ -140,7 +142,8 @@ AGENT_PROVIDER=ollama yarn dev
 | `OLLAMA_REVIEWER` | off                      | `1` adds a second model call that checks every answer. |
 
 The first request is slow while Ollama loads the model. See
-[ADR 0014](docs/adr/0014-agent-providers.md).
+[ADR 0014](docs/adr/0014-agent-providers.md). Document search uses `nomic-embed-text` and falls back
+to keyword search if that model is missing ([ADR 0022](docs/adr/0022-embeddings.md)).
 
 ## Keep history in Postgres (optional)
 

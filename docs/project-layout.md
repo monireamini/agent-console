@@ -35,7 +35,7 @@ src/lib/agent/             events, NDJSON writer and reader, chat client, the pr
 src/lib/markdown/          the markdown parser: blocks and inline text
 src/lib/chat/              Zustand chat store, answer reducer, trace (steps and tool calls)
 src/lib/conversations/     conversation repository (in memory), API client, query keys
-src/lib/rag/               chunker, BM25 retriever and document list
+src/lib/rag/               chunker, BM25 and embedding retrievers, document list
 eslint.config.mjs          ESLint flat config
 .prettierrc.json           Prettier options and the Tailwind plugin
 jest.config.mjs            Jest config built on next/jest

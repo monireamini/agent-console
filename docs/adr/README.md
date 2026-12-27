@@ -28,3 +28,4 @@ A decision is not rewritten. If it changes, a new ADR replaces it and the old on
 - [0019 Container image](0019-container-image.md)
 - [0020 Kubernetes deployment](0020-kubernetes-deployment.md)
 - [0021 Conversation history in Postgres](0021-postgres-history.md)
+- [0022 Embeddings with Ollama](0022-embeddings.md)
