@@ -44,6 +44,7 @@ playwright.config.ts       Playwright config: two servers, two projects
 Dockerfile                 multi-stage build of the production image
 k8s/                       kind config, Kubernetes manifests, up and down scripts
 src/instrumentation.ts     checks the settings when the server starts
+src/instrumentation-node.ts  the Node.js part of those checks
 ```
 
 Tests sit next to the code they cover, as `*.test.ts(x)`.
