@@ -29,20 +29,28 @@ and newline-delimited JSON (NDJSON) over a normal `fetch` response.
 
 ## Why not the others
 
-- SSE: the browser `EventSource` can only send `GET` without a body or custom headers. We need to
-  send a prompt, so we would use `fetch` anyway, and then SSE only adds `data:` framing.
-  Its automatic reconnect would also be wrong here, because it could start the agent again.
+- SSE: the browser `EventSource` can only send `GET`, without a body or custom headers. REST with
+  SSE would work in two requests (a `POST` that starts a run, then a `GET` that streams it), and
+  `EventSource` would reconnect by itself. But the server would have to keep every run and number
+  its events, so it can resume. With one `POST` there is nothing to keep between requests. (SSE
+  framing over `fetch` would also work, but adds nothing over NDJSON.)
 - WebSocket: we only need one direction after the request. WebSocket is harder to run behind
   proxies and serverless platforms, loses normal HTTP status codes and caching rules, and needs
   connection state on both sides.
 
 ## Consequences
 
+Good:
+
+- One request per answer, and no run state on the server for reconnecting.
 - Easy to debug: `curl -N` shows the events as readable lines.
+
+Costs:
+
 - No automatic reconnect or resume, and no event ids. Phase 4 adds retry with request ids and
   idempotency keys.
 - Some proxies can still buffer a response in spite of the headers. This needs checking again in
-  Phase 9, behind a real ingress. (Not checked, see the Update below.)
+  Phase 9, behind a real ingress. (Checked with nginx later, see the Updates below.)
 - The event format is a contract between server and client. Changing it needs a new event type or a
   protocol version.
 
@@ -50,3 +58,14 @@ and newline-delimited JSON (NDJSON) over a normal `fetch` response.
 
 The Kubernetes setup has no Ingress ([0020](0020-kubernetes-deployment.md)), so buffering behind
 one was never checked. [0009](0009-trace-events.md) added more event types.
+
+## Update 2026-12-30
+
+Checked by timestamping each event of a 100-word answer with `curl`:
+
+- On the live demo, behind Reverhost's proxy, the tokens arrived progressively.
+- Behind nginx in Docker (default buffering, HTTP/1.1 to the app) they arrived about every 40 ms.
+- The same happened with `proxy_ignore_headers X-Accel-Buffering`. So in this setup we could not
+  show that the header makes a difference. We keep it as a precaution.
+
+Not tested behind a Kubernetes Ingress or a CDN.

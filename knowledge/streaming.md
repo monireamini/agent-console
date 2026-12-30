@@ -5,8 +5,8 @@ The chat answer arrives piece by piece, so the user can read it while it is writ
 ## NDJSON over fetch
 
 The chat endpoint answers with NDJSON: one JSON event per line. The browser reads the response
-body with fetch and a stream reader. NDJSON was chosen over SSE because the request is a POST
-with a JSON body.
+body with fetch and a stream reader. NDJSON was chosen over SSE because one POST with a JSON body
+can return the stream.
 
 ## Chunks are not lines
 

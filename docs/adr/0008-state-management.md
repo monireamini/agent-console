@@ -1,6 +1,6 @@
 # 0008. State management: a Zustand store for the chat
 
-- Status: Accepted, updated in Phase 5 (see the end)
+- Status: Accepted. The singleton section is outdated, see the Updates at the end
 - Date: 2026-12-07
 
 ## Context
@@ -25,6 +25,8 @@ one component, `useReducer` with Context, Zustand and Redux Toolkit.
 
 ## Why a module-level singleton is safe here
 
+(Outdated: every chat now has its own store.)
+
 A module-level store on the server is shared by every request, so a write there could leak one
 user's data to another. This is safe today because the server never writes to the store: `send` and
 `stop` run only in the browser, from event handlers. The server renders `ChatScreen` with the empty
@@ -46,8 +48,6 @@ request and pass it down with a Context provider.
   `useChatStore.setState({ messages: [] })`.
 - The store holds one conversation. Several chats at the same time need a store per chat, or a map
   of messages by chat id.
-- Phase 3 adds new event types and steps. The reducer-like `applyEvent` function in the store is
-  where they will be handled.
 
 ## Update (Phase 5)
 
@@ -57,3 +57,8 @@ passed down with `ChatStoreContext`. The saved history is part of the store's in
 because the server render uses that state. The home page keeps the shared `useChatStore`, a scratch
 chat that is never saved. Server data goes to TanStack Query, as planned
 ([ADR 0012](0012-conversation-history.md)).
+
+## Update 2026-12-30
+
+The home page no longer uses the shared `useChatStore` either: each new chat creates its own store.
+`useChatStore` is now only the default value of `ChatStoreContext`, which the component tests use.
